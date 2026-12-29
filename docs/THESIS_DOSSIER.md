@@ -1333,6 +1333,14 @@ tables hold about 2.75B parameters (262,144 x 1,536 plus 262,144 x 35 x 256) and
 16-bit, so the weights are nearer **6.2 GiB** (calculated, not measured). **Do not claim a
 smaller footprint than TinyGSM or Qwen2.5-1.5B.** The IEEE paper no longer does.
 
+### 8.8c pass@3 is not a ceiling — corrected 2026-12-29
+This file and the papers call 72.93% a ceiling that no verifier can exceed. The results
+contradict that. In the best configuration, **77 of the 903 correct answers are on
+questions where none of the three samples was right**: the hinted retry produced an
+answer the solver had not. pass@3 is what three unaided samples can reach. Use it as a
+reference point, and drop "93.9% of the ceiling" and "no verifier can recover an answer
+the solver never generated".
+
 ### 8.8b Closest prior work was missing — found 2026-12-29
 Yue et al., "Large Language Model Cascades with Mixture of Thought Representations"
 (ICLR 2024, arXiv:2310.03094) sample a weak model several times, accept its majority

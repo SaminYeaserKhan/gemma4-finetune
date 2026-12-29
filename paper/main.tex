@@ -456,9 +456,10 @@ pass@3 (any of three samples correct) & 962 & 72.93\% \\
 Table~\ref{tab:free} gives three reference points. First, retrying without feedback is harmful. It
 repaired 138 of the 582 wrong answers and broke 217 of the 737 correct ones. Every unnecessary
 retry is thus expected to lose accuracy, which is why a verifier's false rejections matter.
-Second, majority voting reaches 59.06\% at no external cost. Third, pass@3 is 72.93\%. We use it
-as a practical ceiling, since it is the share of questions that the solver can answer at least
-once in three attempts without help.
+Second, majority voting reaches 59.06\% at no external cost. Third, pass@3 is 72.93\%. This is
+the share of questions that the solver answers at least once in three attempts without help. It is a
+reference point and not a strict limit, because a hint can lead to an answer that none of the three
+samples contained. This happened on 77 questions in our best configuration.
 
 \subsection{Gate Quality}
 
@@ -558,7 +559,7 @@ vertical line joins two versions of the same run, at the same cost.}
 \label{fig:cost}
 \end{figure}
 
-The best configuration reaches 68.46\%, which is 93.9\% of the pass@3 value, and resolves 70\% of
+The best configuration reaches 68.46\% and resolves 70\% of
 the questions entirely on the device (Table~\ref{tab:full}, Fig.~\ref{fig:cost}). It uses 345.8
 external tokens per question on average, or about 1,150 for each escalated question.
 

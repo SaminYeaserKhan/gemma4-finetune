@@ -1,0 +1,29 @@
+\section{Limitations}
+
+The pass@3 ceiling (72.93\%) bounds everything. No verifier can recover an answer the solver never
+generated.\fix{X1} We check final answers, not reasoning steps. We make no claim that solutions are right
+for the correct reasons, as hand checking was not done. Retry outcomes vary across runs for individual
+questions. Overall accuracy remains stable (0.3232 versus 0.3308 on shared subset, $p = 0.826$), but only
+32\% of individual final answers are identical across runs. Our findings should therefore be interpreted
+as aggregate rates rather than questions level outcomes. With $n = 1319$, gains below roughly 40 answers
+are difficult to detect. The combined gate +11 gain ($p = 0.343$) falls within this noise range, so we
+report it as a cost reduction with 17\% few off-device tokens rather than as an accuracy
+improvement.\fix{X2} Anchoring the retry prompt includes the rejected solution, which causes the model to
+repeat the original error. We observed the behaviors qualitatively. The self-verification row is based on
+only 30 questions and section V-G explains why this warrants caution. We formed the stacking hypothesis
+after analyzing the test result: it was not preregistered. We disclose this rather than presenting the
+analysis as we planned before. The verdicts cache controls for this within the comparison, but the
+nondeterminism remains a property of the tooling.\fix{X3} All speed were taken on a GPU of PC rather than
+the low-tooling devices for which the target setup is intended.
+
+The 9B verifier truncated 50 of 728 replies (6.9\%); 8 of those waved through incorrect answers, worth
+roughly 2 answers. One solver, one dataset. The gate, tie-break and stacking behaviors are demonstrated on
+gemma-4-E2B-it on GSM8K. This is the most substantial open question in the work. Our results show that the
+mechanism works, but it remains a question for future work. GSM8k serves as a controlled probe not a
+representative workload. We choose it because answers can be graded automatically, not because on-device
+grade school is a pressing application. One testing lesson cost us considerable time and may save readers
+some effort. In a small 30 question test: the 9B verifier model had a false-rejection rate of 0.417; on
+the full test the rate fall to 0.186. This reversed our initial assessment and nearly led us to discard
+our best verifier. Part of the cause was simple a 200-word limit cut off a model that writes long
+replies.\fix{X4} The rule we adopted: a small test decides whether to spend computer time, but never
+decides final conclusions.

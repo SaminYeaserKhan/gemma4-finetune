@@ -1,0 +1,250 @@
+\section{Results}
+
+\subsection{Fine-tuning}
+
+\begin{table}[t]
+\caption{Fine-tuning, full GSM8K test set ($n = 1{,}319$).}
+\label{tab:finetune}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condition & Correct & Accuracy & Prompt tok. & Gen. tok. & Total tok. \\
+\midrule
+Base model, 8-shot & 479 & 36.32\% & 1,617.7 & 120.6 & 1,738.3 \\
+QLoRA fine-tuned, 0-shot & 737 & 55.88\% & 87.7 & 125.9 & 213.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The system gains 19.56 points while using only 12.3\% of the token cost. The source of these savings is
+worth clarifying. Fine tuning does not make the models output shorter; it mainly generates slightly more
+text (125.9 tokens versus 120.6 tokens). The savings come entire the input side, because the eight
+prompt examples are no longer needed.
+
+\subsection{Free baselines and the ceiling}
+\label{sec:free}
+
+\begin{table}[t]
+\caption{Configurations requiring no second model.}
+\label{tab:free}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Condition & Correct & Accuracy & Off-device cost \\
+\midrule
+Fine-tuned, single sample & 737 & 55.88\% & 0 \\
+Blind retry, take last & 658 & 49.89\% & 0 \\
+Self-consistency@3 & 779 & 59.06\% & 0 \\
+pass@3 ceiling & 962 & 72.93\% & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three findings stand out. First, blind retries clearly hurt performance, reducing accuracy by 6 points.
+In a single run, they corrected 141 of 582 wrong answers but broke 229 of 737 correct ones.\fix{R1}
+Resampling is uneven and risky. Secondly, self-consistency provides a strong baseline at 59.06\% without
+requiring an additional model. Thirdly, 72.93\% is a hard upper bound; no verifier can fix the questions
+for which the solver never generates a correct answer.\fix{R2} All subsequent scores should be
+interpreted within the 55.88\%--72.93\% range.
+
+\subsection{Gate quality}
+
+\begin{table}[t]
+\caption{Gate signal quality (AUC) on the full test set.}
+\label{tab:auc}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Signal & AUC & Cost \\
+\midrule
+Length & 0.676 & free \\
+Confidence, final-answer logprob & 0.715 & 1 forward pass \\
+Disagreement ($k = 3$ samples) & 0.840 & 2 extra generations \\
+Combined: disagreement, ties broken by confidence & 0.869 & no extra cost\fix{R3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sample disagreement is a substantially stronger error signal than any single pass confidence measure. At
+the 30\% operating budget (396 questions, 582 errors present):
+
+\begin{table}[t]
+\caption{Errors caught at a 30\% escalation budget.}
+\label{tab:caught}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Signal & Errors caught & Precision \\
+\midrule
+Length & 249 & 62.9\% \\
+Confidence & 267 & 67.4\% \\
+Disagreement & 315 & 79.5\% \\
+Combined & 325 & 82.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The practical implication is clear: wherever self-consistency is already in use, the best available gate
+signal comes at no additional cost.
+
+\subsection{Verifier strength is a measured variable}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_verifiers}
+\caption{Supervisor capability is not monotonically beneficial.\fix{R4}}
+\label{fig:verifiers}
+\end{figure}
+
+\begin{table}[t]
+\caption{The verifier ladder.}
+\label{tab:ladder}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Verifier & Size & Recall & False-reject & Precision & s / judgment \\
+\midrule
+Self-verification & 2B & 0.22 & 0.42 & 0.44 & 13.0 \\
+Qwen3.5-9B & 9B & 0.888 & 0.186 & 0.791 & 1.00 \\
+GLM-4.7-Flash & 30B-A3B & 0.835 & 0.255 & 0.721 & 2.07 \\
+Exact oracle & --- & 1.000 & 0.000 & 1.000 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Self-verification fails completely. The 2B solver checking its own work caught 22\% of errors, wrongly
+rejected 42\% of correct answers and failed to produce readable output on 19 of 30 tests. It was also 6
+times slower per check than the 30B model, suggesting that the serving setup and active parameter count
+matter more than total model size. This finding is consistent with the prior research on
+self-bias~\cite{zheng2023judge}. The 9B verifier beats the 30B model on recall (+31 errors caught),
+wrong-rejection rate (51 correct answers broken) and precision, at half the delay time and a third of the
+file size (5.6 GB against 16.3 GB).\fix{R5} Given the resampling risk noted in Section~\ref{sec:free},
+the wrong-rejection column is key: a larger verifier more eager to reject good steps is not more careful,
+it is more costly. There seems to be a best verifier size for this task, and 30B is too large.\fix{R6}
+Caveat: the 2B row is a 30-question preflight, not a full pass. Section V-G explains why we now treat
+small trials as budget decisions only.\fix{R7}
+
+\subsection{The full system}
+\label{sec:full}
+
+\begin{table}[t]
+\caption{Accuracy against off-device cost.}
+\label{tab:full}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Configuration & Correct & Accuracy & Off-device tok./q & Calls \\
+\midrule
+Fine-tuned solver & 737 & 55.88\% & 0.0 & 0 \\
+Self-consistency@3 & 779 & 59.06\% & 0.0 & 0 \\
+GLM cascade, un-stacked & 784 & 59.44\% & 296.0 & 712 \\
+GLM cascade, stacked & 826 & 62.62\% & 296.0 & 712 \\
+GLM @ 37.3\%, stacked & 843 & 63.91\% & 369.0 & 889 \\
+GLM combined gate, stacked & 837 & 63.46\% & 307.5 & 728 \\
+Qwen cascade, un-stacked & 861 & 65.28\% & 345.8 & 728 \\
+Qwen combined gate, stacked & 903 & 68.46\% & 345.8 & 728 \\
+pass@3 ceiling & 962 & 72.93\% & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_cost}
+\caption{\fix{R8: caption to write}}
+\label{fig:cost}
+\end{figure}
+
+The best configuration reaches 68.46\% -- 93.9\% of the pass@3 ceiling with 70\% of questions resolved
+entirely on-device and a mean of 345.8 off-device tokens per question across the whole test
+set.\fix{R2}
+
+The stacking effect. Every stacked setup gains exactly +42 answers over its unstacked pair at the exact
+same cost: 756$\rightarrow$798, 765$\rightarrow$807, 784$\rightarrow$826, 801$\rightarrow$843,
+795$\rightarrow$837. This constant gain comes from system design as noted in
+Section~\ref{sec:stacking} voting and routing work on separate question groups and is not a tuned number.
+
+Feedback detail. Keeping all else the same, richer hints help step by step: L0 57.32\%, L1 58.00\% and L2
+59.44\% unstacked. L2 uses 5.5 times L0's output words for a +2.1 point gain. All three setups rejected
+the exact same questions, thanks to the saved answer controls in Section~\ref{sec:cache}.
+
+\subsection{Significance}
+\label{sec:sig}
+
+Both systems answer identical questions, so we use exact McNemar on the discordant pairs --- the exact
+binomial rather than the $\chi^2$ approximation, since several discordant counts are small.
+
+\begin{table}[t]
+\caption{Significance (McNemar, exact) against two controls.}
+\label{tab:sig}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Configuration & vs. fine-tuned ($p$) & vs. self-consistency ($p$) \\
+\midrule
+Cascade only, GLM-30B & $<$0.001 & 0.247 \\
+Cascade + voting, GLM-30B & $<$0.001 & $<$0.001 \\
+Cascade only, Qwen-9B & $<$0.001 & $<$0.001 \\
+Cascade + voting, Qwen-9B & $<$0.001 & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The second column is the key one, and row 1 is the result we view as most key to share. Against free
+self-consistency, no unstacked GLM setup shows a clear difference is $p$ = 0.062, 0.275, 0.751, 0.127 and
+0.247 for the five options. As built the cascade is not worth using over simple voting despite 712
+verifier checks. Two separate fixes bring back clear gains. Stacking makes every setup show clear wins
+(e.g. 23 versus 70 differing pairs, $p < 0.001$). Switching the verifiers improves the performance
+without stacking. The unstacked Qwen configuration reaches 65.28\%, compared with 59.06\% with 148 versus
+66 pairs ($p < 0.001$). The initial lack of improvement was therefore due to the verifier, not the system
+design. The best configuration changes 190 answers from incorrect to correct and only 24 from correct to
+incorrect, the best balance of any option tested.\fix{R9} This advantage follows directly from the 9B
+verifier model's false-rejection rate.
+
+\subsection{Latency, and a correction to the cost argument}
+
+\begin{table}[t]
+\caption{Measured latency ($n = 40$ questions).\fix{R10}}
+\label{tab:latency}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Operation & Mean \\
+\midrule
+Local solution generation & 15.12 s \\
+Qwen3.5-9B judgment & 1.00 s \\
+GLM-4.7-Flash judgment & 2.07 s \\
+On-device path (composed) & 45.37 s \\
+Escalated path (composed) & 59.05 s\fix{R11} \\
+Mean across all questions & 49.47 s\fix{R11} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_latency}
+\caption{\fix{R12: caption to write}}
+\label{fig:latency}
+\end{figure}
+
+The whole system is 3.3 times slower than generating a single answer. The time breakdown changes the main
+point: generating three local samples takes 91.7\% of the time, the retry takes 7.7\% and waiting on the
+verifier takes 0.6\%.\fix{R11} We state the outcome clearly. Rare escalation is useful for data privacy
+and monetary cost, not for speed. The main cost is local sampling. Readers should not think the cascade
+is fast. It is also worth nothing that running the 2B solver with Transformers is 15 times slower than
+the 9B verifier with llama.cpp. The largest speed gain would therefore come from improving the serving
+code rather than changing the model. These measurements were taken on a desktop GPU, not deployment
+target and we should interpret the lower bound.

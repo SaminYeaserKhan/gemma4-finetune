@@ -1,0 +1,34 @@
+\section{Introduction}
+
+\fix{I1}Models that are performing well on math reasoning benchmarks often have billions of
+parameters. They usually run on special hardware in the big data centers, so using this means sending
+each question over a network and paying for every single token generated. Every single query costs the
+same costs: recurring bill, private data leaving in the devices and dependencies on the internet
+connection.\fix{I2} Running a small model locally helps to avoid these problems, but small models
+struggle with multi-step and complex maths. \fix{I3}This paper asks whether we can reduce the gap
+while keeping the computation local by default. More specifically, a one-device model can handle most
+questions by itself. The qualifier rarely matters.\fix{I4} A cascade that forwards every question is
+not really a cascade. It is just a slower way to use the larger model. The approach is very useful
+only if off-device calls are uncommon, throughout the paper we report accuracy of the number of
+off-device tokens used per question.
+
+\subsection{Contributions}
+
+\fix{I5}We should build a guided cascade on self-consistency rather than replace it. When our cascade
+replaces simple majority voting, we see no clear improvement. When it works with the voting, however
+counting the votes escalates only split decisions, every configuration improves. This gain requires no
+additional sampling because the gate already using the generated sample set. A larger verifier is not
+always a better one. Comparing four options -- 2B self verification, 9B, 30B-A3B and an exact checker
+-- we find that the 9B verifier consistently outperforms the 30B-A3B option across all of the tested
+domains.\fix{I6} Model size alone therefore does not determine verification quality. When voting is
+already in use, the best gate signal also comes at no extra token cost. Sample disagreement gets an
+AUC of 0.840, exceeding the 0.715 obtained from the model confidence alone. Using confidence to break
+ties raised the AUC to 0.869, with no additional parameters.
+
+\subsection{Scope and Non-Claims}
+
+We are not claiming state-of-the-art accuracy on GSM8k. TinyGSM~\cite{liu2023tinygsm} reports 81.5\%
+using a 1.3B base model and trained 1.3B verifier, while the base Qwen 2.5-1.5B-Instruct model is
+reported at 73.2\% without fine-tuning. Section~\ref{sec:higher} discusses these comparisons directly.
+Our evaluation also considers only fine-answer accuracy.\fix{I7} We are not making any claims about
+the quality of intermediate reasoning steps.

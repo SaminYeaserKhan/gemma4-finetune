@@ -136,7 +136,7 @@ def cost_figure() -> None:
         table = {r["condition"]: r for r in csv.DictReader(handle)}
     acc = lambda key: 100 * int(table[key]["correct"]) / 1319
     single, vote = acc("local only (1 sample)"), acc("self-consistency@3 (majority)")
-    ceiling = acc("pass@3 CEILING")
+    pass3 = acc("pass@3 CEILING")
     arms = [
         ("hint-full", "GLM", AQUA, "s", (-5, 0), "right"),
         ("smart-gate", "GLM, combined gate", AQUA, "^", (4, 5), "right"),
@@ -146,8 +146,8 @@ def cost_figure() -> None:
     names = {"hint-full": "a", "smart-gate": "b", "more-escalation": "c", "BEST-qwen9b": "d"}
 
     fig, ax = plt.subplots(figsize=(3.45, 2.35))
-    ax.axhline(ceiling, color=MUTED, lw=0.8, ls=(0, (4, 3)))
-    ax.text(2, ceiling + 0.35, f"pass@3 ceiling, {ceiling:.2f}%", fontsize=7, color=MUTED)
+    ax.axhline(pass3, color=MUTED, lw=0.8, ls=(0, (4, 3)))
+    ax.text(2, pass3 + 0.35, f"pass@3 without help, {pass3:.2f}%", fontsize=7, color=MUTED)
     ax.axhline(vote, color=MUTED, lw=0.6, ls=(0, (1, 2)))
     ax.plot(0, single, "o", color=INK, ms=4.5, clip_on=False, zorder=5)
     ax.annotate(f"Single sample, {single:.2f}%", (0, single), xytext=(6, -2.5),

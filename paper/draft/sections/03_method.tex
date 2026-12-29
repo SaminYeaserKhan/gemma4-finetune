@@ -1,0 +1,128 @@
+\section{Method}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_architecture}
+\caption{System architecture. Everything inside the device boundary runs locally. The supervisor is
+contacted only for questions the gate selects, and never receives the reference answer.\fix{M1}}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Dataset}
+
+We use the official GSM8K release (\texttt{openai/gsm8k}, configuration \texttt{main}): 7473 training
+and 1319 test problems. Every reported number is measured on the complete test split.
+
+No filtering or cleaning is applied. All 7473 training problems are used and the calculator
+annotations native to the dataset (e.g.\ \verb|<<48/2=24>>|) are retained. Each example is formatted
+into the model's chat layout, with the reference solution terminated by the dataset's \verb|#### N|
+marker. Sequences are truncated at 1024 tokens rather than dropped.
+
+Answer extraction and matching. We pull the text after the final \verb|####| marker, using the last
+number token if no marker is found. Before comparing, both strings have \$ and \% removed and end dots
+and commas stripped, the first number taken, fractions calculated and the result turned into an exact
+fraction. In this way 72.0, \$1200 and 1/2 match 72, 1200 and 0.5 respectively. There is no partial
+score and no human checking. This step is checked by code tests, and the trained model gave a valid
+answer on 1318 of 1319 test questions.
+
+\subsection{Quantization and fine-tuning}
+
+The base model is \texttt{google/gemma-4-E2B-it}, a multimodal model with 5.12B stored parameters
+(4.65B in the text tower) across 35 layers, of which 20 share key/value projections with earlier
+layers.
+
+We load in 4-bit NF4 with double quantization and bfloat16 compute, then attach LoRA parts (rank 16,
+$\alpha$ 32, dropout 0.05) to all seven parts in each language model layer. The KV-sharing means 15
+layers take seven links and 20 take five, giving 205 updated parts rather than the expected 245 and
+24,158,208 trainable parameters = 0.47\% of the model, in a 97 MB file.\fix{M2} Loss is calculated on
+answer tokens only; prompt and space positions are masked out.
+
+Training runs for 3 epochs (1404 optimizer steps) at learning rate $2\times10^{-4}$ with a cosine
+schedule and 50 warm-up steps, batch size 1 with 16-step gradient accumulation. Training loss falls
+from 2.317 to 0.250 and token accuracy rises from 0.687 to 0.923. Epoch-end evaluation is disabled: it
+requested an additional 4.38 GB on a 16 GB card and terminated the run at step 936, from which we
+resumed at step 900. We evaluate after training by generating and grading all 1319 test answers
+instead.
+
+\subsection{The escalation gate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_gate}
+\caption{The combined gate. Confidence reorders questions within a tied disagreement group but can
+never outrank the primary signal, so no weight requires tuning.}
+\label{fig:gate}
+\end{figure}
+
+\fix{M3}The gate ranks questions by an on-device signal and escalates the top fraction under a fixed
+budget. We evaluate four signals response length, final-answer log-probability, disagreement across
+$k=3$ samples, and disagreement with confidence as a lexicographic tie-break. Two properties of the
+disagreement gate are worth stating. First, with three samples it admits only three values,
+partitioning the test set into 427 / 400 / 492 questions. The only escalation rate the gate genuinely
+expresses is therefore 37.3\% (492 questions) and a 30\% budget cut inside the tied group and the
+implementation breaks ties by index. We report both. Second, the tie-break is strictly secondary.
+Confidence is compressed into the smallest gap between primary values, so it can be never reordered.
+Letting confidence outweigh disagreement performs worse than using disagreement. Since the combined
+signal has no weight parameter, there is no data that could be tuned on the test data.\fix{M4}
+
+\subsection{The supervisor}
+
+The supervisor receives the question and the candidate solution and returns a verdict with an optional
+hint. It never receives the reference answer; this is enforced at the prompt boundary and asserted by a
+test and any \verb|####| line in its reply is stripped before the solver sees it.
+
+Hint content is treated as a measured variable rather than a design choice, since hint length is
+off-device output tokens:
+
+\noindent L0 $\rightarrow$ plain rejection (12 tokens)\\
+L1 $\rightarrow$ plus a note naming the step that failed (30 tokens)\\
+L2 $\rightarrow$ plus a fix stating the right reading (57 tokens)
+
+Supervisors are served as GGUF through llama-server rather than through transformers. A 30B
+mixture-of-experts model has 60Gb of fp16 weights and still does not fit after quantization. Its GGUF
+is 17.5 Gb and offloads expert to system RAM. Using this setup, swapping the verifiers requires a
+server restart that keeps the four rung ladder affordable.
+
+Safety properties: A dispersible response is treated as an accepted, so the cascade cannot manufacture
+rejections through its own parsing failures.\fix{M5} The trade-off is the ambiguity results in silent
+approval. To reduce this risk the empty responses are converted to errors to the provider boundary. A
+run also stops after a set of consecutive failures rather than silently approving the remaining
+candidates.
+
+\subsection{Verdict caching as an experimental control}
+\label{sec:cache}
+
+Verdicts are cached using the content addressed keys consisting of the provider, model, system prompts,
+answers and questions. Including the candidate text is essential because attempt 2 is containing a
+different solution to the same question. The cache is an experimental safeguard and its not a speed
+optimization.
+
+The verifier is not deterministic in practice. Even with the same prompt and the model at temperature
+0, two tests produced false-rejections rates of 0.500 and 0.417. Rechecking the attempt 1 would cause
+the L0/L1/L2 configuration to reject the different questions. Cached verdicts ensure that every
+configuration rejects exactly the same set. In a direct test, all 396 attempt-1 verdicts matched across
+runs conducted one day apart.
+
+\subsection{The cascade, and stacking}
+\label{sec:stacking}
+\fix{M6}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_flow}
+\caption{Per-question data flow across the full test set ($n = 1{,}319$). All counts are measured. 923
+questions (70\%) are resolved entirely on-device.\fix{M7}}
+\label{fig:flow}
+\end{figure*}
+
+The full system works as follows. The solver generates three samples per question. The majority of
+voting resolves the 827 questions for which a majority of the answer exists. The remaining 492
+questions, the gates escalate the 396 under the 30\% budget, while the other 96 retain the first
+attempt. The supervisor model rejects 332 of the 396 escalated solutions. After the retry it accepts
+85; the remaining 247 receive one final attempt.
+
+\fix{M8}The improvements come from the system design. Voting changes answers only when two samples
+agree and the third differs; in this group, it corrents 81 answers.\fix{M9} The cascade operates only
+on questions where the all three samples differ. Because these groups do not overlap, their
+contributions add directly to the explanation why every configurations show exactly the same like +42
+gains (Section~\ref{sec:full}).

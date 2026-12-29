@@ -1,0 +1,46 @@
+%% Working draft. The text in sections/ is the team's own, taken from the Google Docs PDF.
+%% Red tags such as [M4] point to the matching note in REVISION_GUIDE.md.
+%% Delete a tag once its note is dealt with. To hide all tags, use \showtagsfalse.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\graphicspath{{figures/}}
+
+\newif\ifshowtags
+\showtagstrue
+%\showtagsfalse
+\newcommand{\fix}[1]{\ifshowtags\textcolor{red}{\textsf{\footnotesize\,[#1]}}\fi}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Answer Locally, Verify Rarely -- Reducing LLM Reasoning Errors}
+\author{
+\IEEEauthorblockN{Najmol Hasan, Mohammad Sazzad Abedin, Samin Yeasir Khan, Sayed Bin Fahad, Mehedi Hasan Shawon}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{United International University}\\
+Dhaka, Bangladesh}
+}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_setup}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_limitations}
+\input{sections/08_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

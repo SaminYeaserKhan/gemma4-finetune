@@ -1,0 +1,24 @@
+\begin{abstract}
+\fix{A1}\fix{A2}Language models that are good at math reasoning are large enough to need a data
+center. Running one on a phone or a normal laptop is not possible, and sending every question to a
+cloud service costs money and moves private data off the device. We ask whether a small model can do
+most of the work locally and ask for outside help only rarely. We fine-tune google/gemma-4-E2B-it
+with 4-bit QLoRA on GSM8K, which raises exact-answer accuracy from 36.32\% to 55.88\% on the full
+1,319-question test set while reducing tokens read per question by eight times. We then add an
+on-device gate that passes about 30\% of questions to a larger verifier. The verifier marks the
+reasoning, never sees the real answer and returns a short hint; the small model tries again. The
+whole system reaches 68.46\%, which is 93.9\% of the 72.93\% pass@3 top limit\fix{A3}, with 70\% of
+questions solved completely on the device. Two findings are, we believe, the main point of this
+paper. First, the cascade must be placed on top of self-consistency instead of replacing it: run
+instead of free majority voting, no setup is clearly better ($p = 0.062$--$0.751$); placed on top,
+every setup is and the gain is exactly +42 answers at the same cost. Second, verifier skill does not
+simply grow with size: a 9B verifier beats a 30B one on recall, wrong-rejection rate and precision at
+the same time, taking 1.0\,s instead of 2.1\,s per check. We do not claim a record score. Our main
+point is the trade-off line between accuracy and how rarely the device asks for help, along with the
+stacking result.
+\end{abstract}
+
+\begin{IEEEkeywords}
+edge running, model cascades, self-consistency, LLM verifiers, QLoRA, quantization, math reasoning,
+GSM8K.
+\end{IEEEkeywords}

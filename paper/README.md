@@ -1,8 +1,14 @@
 # The IEEE paper
 
+**The paper being written is in [`draft/`](draft/)**: the team's own text in LaTeX, with
+review notes in `draft/REVISION_GUIDE.md` and Canva templates for the diagrams.
+
+Everything below describes the files in this folder, which are a complete AI-drafted
+revision kept as a **reference**. It is not the submission.
+
 ```
 paper/
-  main.tex                  the paper (IEEEtran, two-column) -- the source of truth
+  main.tex                  the reference version (IEEEtran, two-column)
   references.bib            the bibliography
   Paper_IEEE_revised.pdf    compiled from main.tex
   Paper_IEEE_revised.docx   the same text for Word / Google Docs
