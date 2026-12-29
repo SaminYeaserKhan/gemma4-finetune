@@ -1,0 +1,19 @@
+% Fig. 2: the ranking the gate produces. Widths are proportional to the counts.
+% 8.4 cm = 1319 questions; 396 -> 2.52, 492 -> 3.13, 892 -> 5.68.
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.5mm]},
+  lab/.style={align=center, inner sep=1pt}]
+  \shade[left color=extline!75, right color=extline!18] (0,0) rectangle (3.13,0.62);
+  \fill[devline!30] (3.17,0) rectangle (5.66,0.62);
+  \fill[devline!14] (5.70,0) rectangle (8.4,0.62);
+  \draw[line width=0.9pt] (2.52,-0.14) -- (2.52,0.76);
+  \node[lab] at (1.26,0.31) {\textbf{all differ: 492}};
+  \node[lab] at (4.42,0.31) {\textbf{two agree: 400}};
+  \node[lab] at (7.05,0.31) {\textbf{all agree: 427}};
+  \node[lab, anchor=south] at (1.26,0.86) {escalated: first 396};
+  \draw[line width=0.5pt] (0,0.72) -- (0,0.84) -- (2.52,0.84) -- (2.52,0.72);
+  \node[lab, anchor=south west] at (2.56,0.86) {30\% budget ends here};
+  \node[lab, anchor=north] at (1.4,-0.13) {least confident first\\20\% right};
+  \node[lab, anchor=north] at (4.42,-0.13) {vote decides\\59\% right, 70\% after vote};
+  \node[lab, anchor=north] at (7.05,-0.13) {vote decides\\94\% right};
+  \draw[->, line width=0.5pt] (0,-0.92) -- node[lab, below] {gate score, from least to most trusted} (8.4,-0.92);
+\end{tikzpicture}

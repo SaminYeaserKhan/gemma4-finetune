@@ -1,21 +1,10 @@
 %% ============================================================================
-%%  Answer Locally, Verify Rarely
-%%  IEEE conference paper (IEEEtran, two-column)
+%%  Answer Locally, Verify Rarely -- IEEE conference paper (IEEEtran, two-column)
 %%
-%%  OVERLEAF SETUP
-%%  --------------
-%%  1. Upload this file, references.bib, and the figures/ folder.
-%%  2. Menu -> Compiler -> pdfLaTeX.  Menu -> Main document -> main.tex.
-%%  3. Compile twice (LaTeX -> BibTeX -> LaTeX) so citations resolve.
-%%     Overleaf usually does this automatically.
-%%
-%%  FIGURES
-%%  -------
-%%  Every \includegraphics below is followed by a "REPLACE WITH" note naming
-%%  exactly which diagram it is, so a cleaner redraw can be dropped in without
-%%  guessing.  Keep the same file name and nothing else has to change.
+%%  Overleaf: upload the whole paper/ folder, compiler pdfLaTeX, main file main.tex.
+%%  Diagrams are TikZ sources in figures/fig_*.tex; charts are PDFs written by
+%%  experiments/plot_paper_figures.py. See paper/README.md.
 %% ============================================================================
-
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 
@@ -23,48 +12,48 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\input{figures/preamble}
 
 \graphicspath{{figures/}}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\algorithmicindent{1em}
 
 \begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
 
-\title{Answer Locally, Verify Rarely: An Edge-Constrained\\
-Supervised Cascade for Small-Model Mathematical Reasoning}
+\title{Answer Locally, Verify Rarely:\\ Reducing LLM Reasoning Errors}
 
 \author{
-\IEEEauthorblockN{Author One, Author Two, Author Three}
-\IEEEauthorblockA{\textit{Department Name} \\
-\textit{Institution Name}\\
-City, Country \\
-email@institution.edu}
+\IEEEauthorblockN{Najmol Hasan, Mohammad Sazzad Abedin, Samin Yeaser Khan, Sayed Bin Fahad, Mehedi Hasan Shawon}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{United International University}\\
+Dhaka, Bangladesh}
 }
 
 \maketitle
 
 \begin{abstract}
-Language models that are good at mathematical reasoning are large enough to require a
-data centre. Running one on a phone or an ordinary laptop is not possible, and sending
-every question to a cloud service costs money and moves private data off the device. We
-ask whether a small model can do most of the work locally and request outside help only
-rarely. We fine-tune \texttt{gemma-4-E2B-it} with 4-bit QLoRA on GSM8K, raising
-exact-answer accuracy from $36.32\%$ to $55.88\%$ on the full 1{,}319-question test set
-while reducing tokens read per question by a factor of eight. We then add an on-device
-gate that escalates about $30\%$ of questions to a larger verifier, which marks the
-reasoning, never sees the reference answer, and returns a short hint; the small model
-then retries. The complete system reaches $68.46\%$, which is $93.9\%$ of the $72.93\%$
-pass@3 ceiling, with $70\%$ of questions resolved entirely on-device. Two results are the
-paper's contribution. First, the cascade must be \emph{stacked on} self-consistency rather
-than substituted for it: run instead of free majority voting, no arm is statistically
-distinguishable from it ($p=0.062$--$0.751$); layered on top, every arm is, and the gain
-is exactly $+42$ answers at identical cost. Second, verifier capability is not monotonic
-in size: a 9B verifier outperforms a 30B one on recall, false-reject rate and precision
-simultaneously, at $1.0$\,s against $2.1$\,s per judgment. We do not claim a record; our
-contribution is the trade-off curve between accuracy and how rarely the device asks for
-help, together with the stacking result.
+A small language model that runs on a personal device keeps data private and has no fee per
+query, but it makes many mistakes on multi-step mathematical problems. Sending every question
+to a larger remote model avoids those mistakes and gives up the benefits of local use. This
+paper asks whether a small model can answer most questions on the device and request outside
+help only rarely. We propose a supervised cascade. A fine-tuned, 4-bit Gemma-4-E2B model
+samples three solutions to each question, and a majority vote settles most of them. A gate then
+ranks the remaining questions by how much the samples disagree and how confident the model was,
+and sends a fixed share of them to an external verifier. The verifier never supplies the
+answer. It judges the solution and returns a short hint, and the small model tries again. On
+the full GSM8K test set, the cascade raises accuracy from 55.88\% to 68.46\% while 70\% of the
+questions never leave the device. Controlled comparisons show that the cascade should be placed
+on top of majority voting and not used in its place, and that a 9B verifier serves it better
+than a 30B one. The results suggest that, when outside help is rare, how seldom a verifier
+rejects correct work matters more than its size.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -76,787 +65,671 @@ mathematical reasoning, GSM8K
 \section{Introduction}
 % ============================================================================
 
-Models that score highly on mathematical reasoning benchmarks have hundreds of billions
-of parameters. They run on specialised hardware in data centres, and using one means
-sending the question over a network and paying per token.
+Language models that reason well over mathematics have mostly been very large. Chain-of-thought
+prompting gave its gains on grade-school problems only at a scale of about 100B parameters, and
+its best result came from a 540B model~\cite{wei2022cot}. Recent open models with strong scores
+are of similar size, such as Llama~3 with 405B parameters~\cite{llama3} and DeepSeek-V3 with
+671B~\cite{deepseekv3}. At 16-bit precision the weights of either one take more than 800\,GB.
+Personal devices are far from this scale: a 7B model at half precision already needs over
+14\,GB, more than most edge devices have~\cite{alizadeh2024flash}, and work aimed at phones
+targets models below 1B parameters~\cite{liu2024mobilellm}. In practice, models of this
+size are reached through a data center.
 
-Three costs follow, and all three recur for every question asked: a monetary cost that
-never amortises, the departure of potentially sensitive data from the device, and a
-dependency on network availability. Running a small model locally removes all three, but
-small models are substantially worse at multi-step arithmetic reasoning. This paper is
-about closing part of that gap without giving up the local-first property.
+Remote access has recurring costs. The user pays for each query~\cite{chen2024frugalgpt},
+private data leaves the device, and every answer depends on the network~\cite{qu2025mobile}.
+Small models that run locally avoid all three~\cite{lu2025demystifying,qu2025mobile}, but they
+are much weaker at multi-step problems. The base model used in this work answers only 36.32\%
+of the GSM8K test questions~\cite{cobbe2021gsm8k} correctly.
 
-Our question is deliberately narrow: can a small model on the device do most of the work,
-and escalate to a larger model rarely enough that the cost and privacy properties are
-largely preserved? ``Rarely'' carries the argument. A cascade that escalates every
-question is not a cascade; it is a slow proxy for the larger model. The design is only
-meaningful if escalation is the exception, and we therefore report accuracy against
-off-device tokens per question throughout.
+Two lines of work narrow this gap. \emph{Test-time sampling} asks the same model several times
+and takes the majority answer~\cite{wang2023selfconsistency}. \emph{Cascades} answer with a
+cheap model first and defer hard questions to a stronger
+one~\cite{chen2024frugalgpt,yue2024mot,aggarwal2024automix,gupta2024cascades}.
 
-\subsection{Contributions}
+\subsection{Research Gap}
+
+Three questions remain open when the two are combined on a constrained device.
+
+\textit{1) The role of the larger model.} In the cascades above, the larger model writes the
+answer to every deferred question. Much less is known about a larger model that may only check
+a solution and give a hint, so that the final answer always comes from the device.
+
+\textit{2) The baseline.} A gate that measures agreement between samples has already paid for a
+majority vote. The vote is then a free alternative to the cascade, and it is the baseline to
+beat. We are not aware of a study that tests a verify-and-retry cascade against that vote on
+paired questions.
+
+\textit{3) The verifier.} Earlier work shows that small models need a strong verifier to correct
+themselves, and obtains one from a GPT-4-class model~\cite{zhang2024strongverifiers}. How strong
+the verifier must be, and what it costs when it rejects a \emph{correct} answer, has received
+little attention.
+
+\subsection{Purpose and Contributions}
+
+The purpose of this study is to measure how much accuracy a small on-device model gains from a
+larger verifier that is consulted rarely and never answers. ``Rarely'' is essential: a cascade
+that forwards every question is only a slower way to use the larger model. We therefore report
+accuracy together with the number of external tokens per question. The contributions are:
 
 \begin{enumerate}
-\item \textbf{A supervised cascade must be stacked on self-consistency, not substituted
-for it.} Used in place of free majority voting, our cascade is not statistically
-distinguishable from it. Layered on top --- vote first, escalate only the split votes ---
-every configuration is, and the improvement is free, because the gate has already
-generated the samples the vote requires.
-\item \textbf{Verifier capability is not monotonic in parameter count.} Over a four-rung
-ladder (2B self-verification, 9B, 30B-A3B, exact oracle) the 9B verifier dominates the
-30B one on every measure taken.
-\item \textbf{The most informative gate signal costs nothing when voting is already in
-use.} Sample disagreement (AUC $0.840$) substantially outperforms the model's own
-confidence ($0.715$), and a lexicographic tie-break on confidence reaches $0.869$ with no
-tunable weight.
+\item \textbf{A verify-and-retry cascade and its correct placement.} Used in place of majority
+voting, the cascade with our first verifier gives no significant improvement over the vote.
+Placed on top of it, every configuration improves, with no extra sampling.
+\item \textbf{A comparison of verifiers.} Across a 2B, a 9B and a 30B verifier, the 9B model has
+the highest recall, the lowest false-rejection rate and the highest precision.
+\item \textbf{A gate without a tunable weight.} Ranking by sample disagreement and breaking ties
+by model confidence reaches an AUC of 0.869, against 0.840 for disagreement and 0.715 for
+confidence alone.
 \end{enumerate}
 
-\subsection{What we do not claim}
-
-We do not claim state-of-the-art accuracy on GSM8K. TinyGSM~\cite{liu2023tinygsm} reports
-$81.5\%$ with a 1.3B generator and a 1.3B trained verifier, and Qwen2.5-1.5B-Instruct is
-reported at $73.2\%$ with no fine-tuning and no cascade~\cite{qwen2024qwen25}.
-Section~\ref{sec:higher} addresses both directly. We also make no claim about reasoning
-validity: our metric is the final answer only.
+We do not claim state-of-the-art accuracy on GSM8K; Section~\ref{sec:small} lists smaller
+models that score higher. We evaluate final answers only and make no claim about the quality of
+intermediate steps. Section~\ref{sec:related} reviews related work, Section~\ref{sec:method}
+describes the method, Sections~\ref{sec:setup} and~\ref{sec:results} give the setup and results,
+and Sections~\ref{sec:discussion} to~\ref{sec:conclusion} discuss and conclude.
 
 % ============================================================================
 \section{Related Work}
+\label{sec:related}
 % ============================================================================
 
-\subsection{Small models on mathematical reasoning}
+\subsection{Small Models for Mathematical Reasoning}
+\label{sec:small}
 
-Cobbe \textit{et al.}~\cite{cobbe2021gsm8k} introduced GSM8K and, with it, the ancestor of
-this work: training a separate verifier to rank sampled solutions, which allowed a 6B
-model to outperform a 175B one. Their verifier selects among candidates; ours returns
-feedback for a retry. Wei \textit{et al.}~\cite{wei2022cot} established chain-of-thought
-prompting, the format of our training data. Hu \textit{et al.}~\cite{hu2022lora} and
-Dettmers \textit{et al.}~\cite{dettmers2023qlora} contributed LoRA and QLoRA
-respectively, which make our fine-tuning feasible on a single consumer GPU. Li
-\textit{et al.}~\cite{li2025smallmodels} report that small models learn poorly from the
-long reasoning traces produced by large models; our training data is short and
-human-written, consistent with their recommendation.
+Cobbe \textit{et al.}~\cite{cobbe2021gsm8k} introduced GSM8K and showed that a separately trained
+verifier, used to rank sampled solutions, gives about the same gain as a 30-fold increase in
+model size. LoRA~\cite{hu2022lora} and QLoRA~\cite{dettmers2023qlora} made it possible to tune
+such models on one consumer GPU. Li \textit{et al.}~\cite{li2025smallmodels} find that small
+models learn poorly from the long reasoning traces of large models, which supports our use of
+short, human-written solutions. Surveys and benchmarks of small models describe their capability
+and on-device cost~\cite{lu2024smallsurvey,lu2025demystifying}. Bondarenko
+\textit{et al.}~\cite{bondarenko2026edge} improve the on-device model itself; we keep the model
+fixed and add a verifier, so the two approaches are complementary.
 
-\subsection{Test-time computation on a single model}
+Two systems with fewer parameters report higher GSM8K accuracy than ours.
+TinyGSM~\cite{liu2023tinygsm} reaches 81.5\% with a 1.3B generator and a trained 1.3B verifier,
+and 68.2\% before the verifier is added. It trains on 12.3M synthetic problems, about 1,600
+times our training data, and its verifier selects among 48 generated solutions per question,
+where our solver generates three to five. Qwen2.5-1.5B-Instruct~\cite{qwen2024qwen25} reports
+73.2\% without a cascade. Our claims are therefore paired comparisons on one base model. The
+contribution is the mechanism, not the absolute score.
 
-Wang \textit{et al.}~\cite{wang2023selfconsistency} introduced self-consistency --- sample
-several solutions, take the majority. This is the most important reference for our work,
-because it is free, requires no second model, and is the baseline our first design failed
-to beat. Aggarwal \textit{et al.}~\cite{aggarwal2023adaptive} make the sampling adaptive,
-stopping once agreement is reached; the instinct is the same as our gate's. Snell
-\textit{et al.}~\cite{snell2024testtime} show that test-time computation can outperform a
-model fourteen times larger, which is the general argument our design rests on. A recent
-analysis~\cite{selfconsistency2025edge} reports that self-consistency's benefit is
-diminishing on newer models; we do not observe that here, where voting yields a
-statistically solid $+3.18$ points.
+\subsection{Test-Time Sampling and Self-Correction}
 
-\subsection{Cascades and routing}
+Self-consistency~\cite{wang2023selfconsistency} samples several solutions and keeps the majority
+answer. It needs no training and no second model, and our first design failed to beat it.
+Aggarwal \textit{et al.}~\cite{aggarwal2023adaptive} stop sampling once the answers agree, an
+idea close to our gate. Snell \textit{et al.}~\cite{snell2025testtime} show that test-time
+computation can outperform a model 14 times larger on problems that the smaller model can
+sometimes solve. Loo~\cite{loo2025selfconsistency} reports that the benefit of voting is shrinking
+for recent large models. On our small model, voting still adds 3.18 points.
 
-FrugalGPT~\cite{chen2023frugalgpt} is the canonical cost-saving cascade: attempt with a
-cheap model, escalate when a scorer judges the output weak, with reported cost reductions
-up to $98\%$. One structural difference matters for cost accounting: in FrugalGPT the
-expensive model \emph{answers}; in ours it only \emph{judges}. The off-device payload is
-therefore a short verdict rather than a full solution.
+Asking a model to correct itself is less reliable. Huang
+\textit{et al.}~\cite{huang2024selfcorrect} find that language models struggle to correct their
+reasoning without external feedback and sometimes become worse. Self-Refine~\cite{madaan2023selfrefine}
+and Reflexion~\cite{shinn2023reflexion} report gains from iterative feedback with larger models.
+Our results agree with Huang \textit{et al.}: a retry without feedback lowers accuracy from
+55.88\% to 49.89\%.
 
-Gupta \textit{et al.}~\cite{gupta2024cascades} is the closest published work to our gate,
-deferring on token-level uncertainty and reporting that response length is a biased
-signal. We measure the same effect: length is our weakest gate at AUC $0.676$. Zellinger
-\textit{et al.}~\cite{zellinger2025abstention} add early abstention,
-RouteLLM~\cite{ong2024routellm} learns a router, and Big Little
-Decoder~\cite{kim2023bild} switches models mid-sequence. None returns feedback for a
-retry.
+\subsection{Cascades and Routing}
 
-\subsection{Model-based verification}
-
-Zheng \textit{et al.}~\cite{zheng2023judge} established LLM-as-a-judge, reporting over
-$80\%$ agreement with human judges, and documented self-enhancement bias --- models favour
-their own outputs. That bias predicts our measured failure of 2B self-verification
-(Section~\ref{sec:ladder}). Lightman \textit{et al.}~\cite{lightman2023verify} show
-process supervision outperforms outcome supervision; we verify whole solutions at once,
-which is cheaper and weaker, and their result describes what we leave unexploited. ``Not
-All Votes Count!''~\cite{notallvotes2024} weights votes by verifier confidence, reporting
-up to $+18\%$ on GSM8K; this is the nearest analogue to our stacking result, reached by a
-different mechanism.
-
-\subsection{Negative results that motivate our design}
-
-Huang \textit{et al.}~\cite{huang2024selfcorrect} report that language models cannot
-reliably self-correct reasoning without external information. Our blind-retry control
-replicates this on a model roughly two orders of magnitude smaller: accuracy falls from
-$55.88\%$ to $49.89\%$. Zhang \textit{et al.}~\cite{zhang2024strongverifiers} is the
-closest work to our verifier-strength question, comparing two verifier scales; we extend
-the comparison to four rungs and find the relationship is not monotonic.
-Self-Refine~\cite{madaan2023selfrefine} and Reflexion~\cite{shinn2023reflexion} report
-gains from iterative self-criticism on much larger models; the tension
-with~\cite{huang2024selfcorrect} is unresolved in the literature, and our result falls on
-Huang's side.
-
-\subsection{Inference on constrained hardware}
-
-Lu \textit{et al.}~\cite{lu2024smallsurvey} survey small language models, and a recent
-benchmark of over 60 edge-deployable models~\cite{unified2026deployment} reports that
-compressed sub-7B models retain roughly $90$--$95\%$ of their quality. Bondarenko
-\textit{et al.}~\cite{bondarenko2026edge} is concurrent work on efficient edge reasoning
-that optimises the model itself; our approach holds the model fixed and adds a verifier,
-so the two are complementary.
-
-\subsection{Systems reporting higher accuracy}
-\label{sec:higher}
-
-Two results exceed ours on GSM8K, and we address them directly.
-
-\textbf{TinyGSM}~\cite{liu2023tinygsm} reports $81.5\%$ using a 1.3B generator and a 1.3B
-trained verifier. The protocol differs in ways that matter for a cost argument: training
-uses 12.3M synthetic problems generated by GPT-3.5 (roughly $1{,}600\times$ our data),
-solutions are executed Python rather than natural language, the verifier is trained rather
-than prompted, and the headline metric is \emph{verify48@1} --- 48 sampled generations per
-question, all verifier-scored. That last figure is $16\times$ our local generation budget,
-on precisely the axis this paper argues about. We also note plainly that their
-fine-tuning-only model reaches $68.2\%$, above our $55.88\%$, which we attribute to the
-synthetic training corpus rather than to architecture.
-
-\textbf{Qwen2.5-1.5B-Instruct} is reported at $73.2\%$ (4-shot)~\cite{qwen2024qwen25} ---
-fewer parameters than our base model, no fine-tuning, no cascade, above our complete
-system.
-
-A distinction is worth making, because ``smaller model'' is ambiguous. Parameter count is
-not what determines whether a model runs on a device; memory is. Both systems above are
-reported at 16-bit precision, whereas we deploy at 4-bit (Table~\ref{tab:footprint}).
+FrugalGPT~\cite{chen2024frugalgpt} queries a cheap model first and escalates when a learned
+scorer judges the output weak, with reported cost savings of up to 98\%. Gupta
+\textit{et al.}~\cite{gupta2024cascades} defer on token-level uncertainty and show that
+sequence-level scores are biased by output length. AutoMix~\cite{aggarwal2024automix} defers on
+the small model's own verification of its answer. Zellinger
+\textit{et al.}~\cite{zellinger2025abstention} let early models abstain,
+RouteLLM~\cite{ong2025routellm} learns a router from preference data, and Big Little
+Decoder~\cite{kim2023bild} switches models within a sequence. The closest gate to ours is that of
+Yue \textit{et al.}~\cite{yue2024mot}, who sample the weaker model several times, accept its
+majority answer when agreement is high, and otherwise let the stronger model answer. We use
+the same signal, add confidence as a tie-break, and change what happens after deferral
+(Table~\ref{tab:position}).
 
 \begin{table}[t]
-\caption{Deployment footprint at the precision each system reports.}
-\label{tab:footprint}
+\caption{Position of this work among cascades.}
+\label{tab:position}
 \centering
-\begin{tabular}{@{}lccr@{}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
 \toprule
-System & Parameters & Bits & Memory \\
+System & Escalation signal & Final answer written by \\
 \midrule
-TinyGSM (both models resident) & 1.3B + 1.3B & 16 & 4.84\,GB \\
-Qwen2.5-1.5B-Instruct & 1.54B & 16 & 2.88\,GB \\
-\textbf{This work, as deployed} & 5.12B stored & \textbf{4} & \textbf{2.39\,GB} \\
+FrugalGPT~\cite{chen2024frugalgpt} & learned scorer & larger model \\
+Gupta \textit{et al.}~\cite{gupta2024cascades} & token uncertainty & larger model \\
+AutoMix~\cite{aggarwal2024automix} & self-verification & larger model \\
+Yue \textit{et al.}~\cite{yue2024mot} & sample agreement & larger model \\
+\textbf{This work} & agreement, then confidence & \textbf{small model, after a hint} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On the axis of interest, our solver is the smallest of the three despite the largest
-parameter count. Two qualifications: those systems could be quantized as well --- a 4-bit
-Qwen2.5-1.5B would be approximately $0.72$\,GB --- but no published score exists in that
-form and quantization costs accuracy; and we assume 16-bit for their figures, as neither
-reports quantized results. The fair summary is that they report higher accuracy with fewer
-parameters, but not with a smaller deployment footprint. Our claims are paired comparisons
-on a single base model, and the mechanism rather than the absolute score is the
-contribution.
+\subsection{Language Models as Verifiers}
+
+Zheng \textit{et al.}~\cite{zheng2023judge} established the use of a language model as a judge,
+with over 80\% agreement with human preferences, and described biases such as a preference for a
+model's own output. Lightman \textit{et al.}~\cite{lightman2024verify} show that supervising each
+reasoning step works better than supervising only the outcome; we verify a whole solution in one
+pass, which is cheaper and weaker. Toh \textit{et al.}~\cite{toh2024notallvotes} translate
+solutions into programs and remove those that fail before voting, with gains of up to 18\% on
+GSM8K. Zhang \textit{et al.}~\cite{zhang2024strongverifiers} is closest to our verifier study.
+They show that small models correct themselves well with a strong GPT-4-based verifier and poorly
+with a weak one. We compare verifiers that can be self-hosted and measure separately how often
+each rejects a correct answer.
 
 % ============================================================================
 \section{Method}
+\label{sec:method}
 % ============================================================================
 
-% ---------------------------------------------------------------------------
-% FIGURE 1
-% REPLACE WITH: the cleaned SYSTEM ARCHITECTURE diagram.
-%   Current source : reports/figures/technical/fig1_system_architecture.png
-%   Plain-language twin: reports/figures/fig1_system_architecture.png
-%   Shows: device boundary (solver + vote + gate) vs. off-device verifier,
-%          the escalation arrow, and the hint returning.
-%   Must still show: the verifier NEVER receives the reference answer.
-%   Single column. Save the redraw as figures/fig1_system_architecture.pdf
-%   (or .png) and nothing below has to change.
-% ---------------------------------------------------------------------------
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig1_system_architecture.png}
-\caption{System architecture. Everything inside the device boundary runs locally. The
-supervisor is contacted only for questions the gate selects, and never receives the
-reference answer.}
+\input{figures/fig_architecture}
+\caption{System overview. Blue components run on the device and orange ones outside it. Only an
+escalated question and its solution cross the boundary, and only a verdict and a hint come back.}
 \label{fig:arch}
 \end{figure}
 
-\subsection{Dataset}
+Fig.~\ref{fig:arch} shows the system. A \emph{solver} on the device answers every question. A
+\emph{gate}, also on the device, selects the questions that are most likely wrong. An external
+\emph{verifier} checks only those.
 
-We use the official GSM8K release (\texttt{openai/gsm8k}, configuration \texttt{main}):
-7{,}473 training and 1{,}319 test problems. Every reported number is measured on the
-complete test split.
+\subsection{Dataset and Answer Matching}
 
-No filtering, deduplication, or cleaning is applied; all 7{,}473 training problems are
-used, and the calculator annotations native to the dataset are retained. Each example is
-formatted into the model's chat layout, with the reference solution terminated by the
-dataset's \verb|#### N| marker. Sequences are truncated at 1{,}024 tokens rather than
-dropped.
+We use the official GSM8K release (\texttt{openai/gsm8k}, configuration \texttt{main}) with 7,473
+training and 1,319 test problems~\cite{cobbe2021gsm8k}. Every reported accuracy is measured on
+the complete test split. No filtering or cleaning is applied, and the calculator annotations of
+the dataset are kept. Each example is formatted in the model's chat layout, and its reference
+solution ends with the marker \verb|#### N|. Sequences are truncated at 1,024 tokens.
 
-\textbf{Answer extraction and matching.} We extract the text following the final
-\verb|####| marker, falling back to the last numeric token when no marker is present.
-Before comparison, both strings have \verb|$| and \verb|%| removed, trailing periods and
-commas stripped, the first numeric token taken, fractions evaluated, and the result
-converted to an exact rational. Thus \texttt{72.0}, \texttt{\$1,200} and \texttt{1/2}
-match \texttt{72}, \texttt{1200} and \texttt{0.5}. There is no partial credit and no human
-adjudication. This logic is covered by automated tests, and the fine-tuned model produced
-an extractable answer on 1{,}318 of 1{,}319 test problems.
+The predicted answer is the text after the last \verb|####| marker, or the last number if the
+marker is missing. Before comparison, currency and percent signs, commas and final periods are
+removed, fractions are evaluated, and the value is converted to an exact rational, so that
+72.0, \$1,200 and 1/2 match 72, 1200 and 0.5. There is no partial credit. The fine-tuned model
+wrote the marker on 1,318 of the 1,319 test questions.
 
-\subsection{Quantization and fine-tuning}
+\subsection{Quantization and Fine-Tuning}
 
-The base model is \texttt{google/gemma-4-E2B-it}, a multimodal model with 5.12B stored
-parameters (4.65B in the text tower) across 35 layers, of which 20 share key/value
-projections with earlier layers.
+The base model is \texttt{google/gemma-4-E2B-it}, a multimodal model with about 2B effective and
+5.12B stored parameters. It has 35 layers, of which 20 share key/value projections with
+earlier layers. We load it in 4-bit NF4 with double quantization and bfloat16 computation, and
+attach LoRA adapters (rank 16, $\alpha=32$, dropout 0.05) to all attention and feed-forward
+projections. This gives 205 adapted modules and 24,158,208 trainable parameters, 0.47\% of the
+model, in a 97\,MB file. The loss covers answer tokens only.
 
-We load in 4-bit NF4 with double quantization and bfloat16 compute, then attach LoRA
-adapters (rank 16, $\alpha$ 32, dropout 0.05) to all seven projections in each
-language-model layer. The KV-sharing above means 15 layers admit seven attachment points
-and 20 admit five, giving 205 adapted modules rather than the expected 245, and
-$24{,}158{,}208$ trainable parameters --- $0.47\%$ of the model --- in a 97\,MB adapter.
-Loss is computed on completion tokens only; prompt and padding positions are masked.
+Training runs for 3 epochs (1,404 optimizer steps) with learning rate $2\times10^{-4}$, a cosine
+schedule, 50 warm-up steps, and batch size 1 with 16-step gradient accumulation. Training loss
+falls from 2.317 to 0.250. Evaluation during training is disabled because it exceeded the memory
+of the 16\,GB GPU; we generate and grade all test answers after training instead.
 
-Training runs for 3 epochs (1{,}404 optimizer steps) at learning rate $2\times10^{-4}$
-with a cosine schedule and 50 warm-up steps, batch size 1 with 16-step gradient
-accumulation. Training loss falls from $2.317$ to $0.250$ and token accuracy rises from
-$0.687$ to $0.923$. Epoch-end evaluation is disabled: it requested an additional 4.38\,GB
-on a 16\,GB card and terminated the run at step 936, from which we resumed at step 900. We
-evaluate after training by generating and grading all 1{,}319 test answers instead.
+\subsection{The Escalation Gate}
+\label{sec:gate}
 
-\subsection{The escalation gate}
+The gate ranks questions by a signal computed on the device and escalates the top share $\rho$.
+It uses two signals.
 
-% ---------------------------------------------------------------------------
-% FIGURE 2
-% REPLACE WITH: the cleaned ESCALATION GATE diagram.
-%   Current source : reports/figures/technical/fig4_the_escalation_gate.png
-%   Plain-language twin: reports/figures/fig4_the_escalation_gate.png
-%   Shows: the three disagreement buckets (427 / 400 / 492) and the confidence
-%          tie-break operating INSIDE the 492 only.
-%   Must still show: confidence can never outrank disagreement.
-%   Single column. Save as figures/fig4_the_escalation_gate.pdf (or .png).
-% ---------------------------------------------------------------------------
+\textbf{Disagreement.} The solver answers each question $k=3$ times. If $m$ is the size of the
+largest group of equal answers, disagreement is $d = 1 - m/k$. With $k=3$ it takes only three
+values: all agree, two agree, or all differ.
+
+\textbf{Confidence.} Confidence is read from the probabilities that the solver assigns to the
+answer it has already written. We pass the question $x$ and the first solution $y_1,\dots,y_n$
+through the solver once more, without generating anything, and average the log-probability of the
+tokens that form the final answer:
+\begin{equation}
+c = \frac{1}{n-s+1}\sum_{i=s}^{n}\log p\,(y_i \mid x, y_1,\dots,y_{i-1}),
+\label{eq:conf}
+\end{equation}
+where $s$ is the position of the \verb|####| marker. A value near 0 means that the model was
+certain of the answer. The probabilities are the raw softmax outputs, without the repetition
+penalty used during generation. The cost is one forward pass and no new tokens. We also tested
+the mean over all tokens and the lowest single token; both ranked errors less well (AUC 0.709 and
+0.670, against 0.715).
+
+\textbf{Combination.} Disagreement is the stronger signal, so it decides first and confidence
+only orders questions that are tied:
+\begin{equation}
+g = d + \delta\, r(-c),
+\label{eq:gate}
+\end{equation}
+where $r(\cdot)\in[0,1)$ is the normalized rank over all questions and $\delta$ is the smallest
+gap between two values of $d$. Since $\delta\,r<\delta$, confidence can never move a question past
+one with higher disagreement, and there is no weight to tune. Fig.~\ref{fig:gate} shows the
+resulting order on the test set. Without the tie-break, a 30\% budget would cut the group of 492
+questions at an arbitrary point.
+
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig4_the_escalation_gate.png}
-\caption{The combined gate. Confidence reorders questions within a tied disagreement group
-but can never outrank the primary signal, so no weight requires tuning.}
+\resizebox{\columnwidth}{!}{\input{figures/fig_gate}}
+\caption{Order produced by the gate on the 1,319 test questions. Disagreement forms the three
+groups and confidence sorts within them. ``Right'' is the accuracy of the first answer.}
 \label{fig:gate}
 \end{figure}
 
-The gate ranks questions by an on-device signal and escalates the top fraction under a
-fixed budget. We evaluate four signals: response length, final-answer log-probability,
-disagreement across $k=3$ samples, and disagreement with confidence as a lexicographic
-tie-break.
+\subsection{The Verifier}
 
-Two properties are worth stating. First, with three samples disagreement admits only three
-values, partitioning the test set into $427/400/492$ questions. The only escalation rate
-the gate genuinely expresses is therefore $37.3\%$ (492 questions); a $30\%$ budget cuts
-inside the tied group and the implementation breaks ties by index. We report both.
+The verifier receives the question and the candidate solution, and returns a verdict with an
+optional hint. It never receives the reference answer, and any \verb|####| line in its reply is
+removed before the solver sees it. Hints have three levels, since their length is an external
+cost: \textbf{L0} is a plain rejection (about 12 tokens), \textbf{L1} adds the step that failed
+(about 30), and \textbf{L2} also states the correct reading of the question (about 57).
 
-Second, the tie-break is strictly subordinate. Confidence is compressed inside the
-smallest gap between primary values and can never reorder them. Permitting confidence to
-outweigh disagreement scored \emph{worse} than disagreement alone. Because the combination
-has no weight parameter, there is no quantity that could have been tuned on test data.
+Verifiers are served as GGUF files through \texttt{llama-server}, with replies constrained to a
+fixed JSON format. The 30B mixture-of-experts verifier occupies 17.5\,GB in this form and keeps
+part of its weights in system memory. An unreadable reply counts as an \emph{accept}, so that the
+cascade cannot create rejections from its own parsing failures. Empty and truncated replies are
+logged as errors, and a run stops after several errors in a row.
 
-\subsection{The supervisor}
-
-The supervisor receives the question and the candidate solution, and returns a verdict
-with an optional hint. It never receives the reference answer; this is enforced at the
-prompt boundary and asserted by a test, and any \verb|####| line in its reply is stripped
-before the solver sees it.
-
-Hint content is treated as a measured variable rather than a design choice, since hint
-length is off-device output tokens: \textbf{L0} is the bare rejection ($\approx$12
-tokens), \textbf{L1} adds a pointer naming the step that failed ($\approx$30), and
-\textbf{L2} adds a correction stating the right interpretation ($\approx$57).
-
-Supervisors are served as GGUF through \texttt{llama-server} rather than through
-\texttt{transformers}. A 30B mixture-of-experts model would require quantizing from
-$\sim$60\,GB of fp16 weights and would still not fit; the GGUF is 17.5\,GB and offloads
-experts to system RAM. This also makes swapping verifiers a server restart, which is what
-makes the four-rung ladder affordable.
-
-\textbf{Safety properties.} An unparseable reply is treated as an \emph{accept}, never a
-reject: the cascade must not manufacture rejections from its own defects. The corollary is
-that ambiguity becomes silent approval, so empty and truncated replies are converted to
-errors at the provider boundary, and the run aborts after a threshold of consecutive
-failures rather than approving the remainder.
-
-\subsection{Verdict caching as an experimental control}
-\label{sec:cache}
-
-Verdicts are cached, content-addressed on \textit{provider} $|$ \textit{model} $|$
-\textit{system prompt} $|$ \textit{question} $|$ \textit{candidate answer}. The candidate
-text must be in the key, since attempt 2 concerns a different solution to the same
-question.
-
-This is a validity mechanism, not an optimisation. The supervisor is not bit-reproducible
---- the same prompt and model at temperature 0 produced false-reject rates of $0.500$ and
-$0.417$ in two runs --- so independently re-judging attempt 1 per arm would cause the
-L0/L1/L2 arms to reject \emph{different} sets, confounding hint content with which
-questions happened to be retried. Caching makes ``all arms reject the same set''
-structural. Measured: 396 of 396 attempt-1 verdicts replayed identically across runs made
-a day apart.
-
-\subsection{The cascade, and stacking}
+\subsection{The Complete Cascade}
 \label{sec:stacking}
 
-% ---------------------------------------------------------------------------
-% FIGURE 3  *** SPANS BOTH COLUMNS -- the most important figure in the paper ***
-% REPLACE WITH: the cleaned PER-QUESTION DATA FLOW diagram.
-%   Current source : reports/figures/technical/fig2_per_question_data_flow.png
-%   Plain-language twin: reports/figures/fig2_per_question_data_flow.png
-%   Shows the full test set flowing through, with these MEASURED counts:
-%     1,319 questions -> 827 settled by vote / 492 split
-%     -> 396 escalated (30% budget) + 96 left alone
-%     -> 923 (70%) never leave the device
-%     -> verifier rejects 332 -> retry -> accepts 85 -> 247 final unchecked try
-%     -> 903 right, 416 wrong
-%   Every one of those numbers is measured; do not round or alter them.
-%   Full width (figure*). Save as figures/fig2_per_question_data_flow.pdf.
-% ---------------------------------------------------------------------------
+Algorithm~\ref{alg:cascade} gives the full procedure. The majority vote is taken first, and the
+cascade replaces the answer only for escalated questions. We call this arrangement
+\emph{stacked}. In the \emph{unstacked} arrangement, line~\ref{line:vote} keeps the first answer
+$y_1$ and the vote is discarded. Both make the same verifier calls, because the three samples are
+needed for the gate in either case.
+
+\begin{algorithm}[t]
+\caption{Supervised cascade, stacked on the majority vote}
+\label{alg:cascade}
+\footnotesize
+\begin{algorithmic}[1]
+\Require questions $Q$, solver $S$, verifier $V$, budget $\rho$
+\Ensure one answer $a_q$ for each $q\in Q$
+\ForAll{$q\in Q$} \Comment{on the device}
+  \State $y_1\gets S(q)$, greedy; \; $y_2,y_3\gets S(q)$, temperature 0.7
+  \State $a_q\gets\textsc{Majority}(y_1,y_2,y_3)$ \Comment{a three-way split keeps $y_1$} \label{line:vote}
+  \State $d_q\gets 1-m/3$; \; $c_q\gets$ confidence of $y_1$ by \eqref{eq:conf}
+\EndFor
+\State $g_q\gets d_q+\delta\,r(-c_q)$ for all $q$
+\State $E\gets$ the $\rho|Q|$ questions with the highest $g_q$
+\ForAll{$q\in E$}
+  \State $y\gets y_1$
+  \For{$t=1,2$}
+    \State $(v,h)\gets V(q,y)$ \Comment{external call}
+    \If{$v=\text{accept}$} \textbf{break} \EndIf
+    \State $y\gets S(q,y,h)$, temperature 0.7 \Comment{retry with the hint}
+  \EndFor
+  \State $a_q\gets$ answer in $y$ \Comment{second retry is not checked}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{fig2_per_question_data_flow.png}
-\caption{Per-question data flow across the full GSM8K test set ($n=1{,}319$). All counts
-are measured. 923 questions ($70\%$) are resolved entirely on-device.}
+\input{figures/fig_flow}
+\caption{Path of all 1,319 test questions through the best configuration (Qwen3.5-9B verifier,
+combined gate, 30\% budget, L2 hints). In each box, \textcolor{okgreen}{\ding{51}} and
+\textcolor{badred}{\ding{55}} count the questions whose current answer is correct and incorrect.
+For the 827 settled questions, the first answer alone gives 638 correct and 189 incorrect. Dashed
+orange boxes are external; 923 questions (70\%) never reach them.}
 \label{fig:flow}
 \end{figure*}
 
-The complete system proceeds as follows. The solver generates three samples. Majority
-voting resolves the 827 questions where a majority exists. The gate escalates 396 of the
-remaining 492 under the $30\%$ budget; the other 96 retain their first attempt. The
-supervisor rejects 332 of the 396; after the retry it accepts 85, and the remaining 247
-receive one final unchecked attempt.
+Fig.~\ref{fig:flow} follows the test set through this procedure. Voting and escalation act on
+different questions. The vote can change an answer only when two samples agree and the first one
+is the odd one out. The gate, at the budgets we use, escalates only questions on which all three
+samples differ. Voting raises the 827 settled questions from 638 to 680 correct, so stacking adds
+exactly 42 correct answers to every configuration.
 
-The stacking rule is: \emph{take the majority vote first, and use the cascade's output
-only where the vote was split.} This is free. The gate has already generated the three
-samples the vote requires --- it needs them to measure disagreement --- and the un-stacked
-configuration simply discards them.
+\subsection{Verdict Caching}
+\label{sec:cache}
 
-% ---------------------------------------------------------------------------
-% FIGURE 4
-% REPLACE WITH: the cleaned "WHY STACKING WORKS" diagram.
-%   Current source : reports/figures/technical/fig3_why_stacking_works.png
-%   Plain-language twin: reports/figures/fig3_why_stacking_works.png
-%   Shows: voting repairs only the two-agree bucket (81 changes); the cascade
-%          operates only on the all-differ bucket. The sets are DISJOINT --
-%          that disjointness is the whole point of the figure.
-%   Single column, wide and short. Save as figures/fig3_why_stacking_works.pdf.
-% ---------------------------------------------------------------------------
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig3_why_stacking_works.png}
-\caption{The two repair mechanisms operate on disjoint question sets, which is why their
-gains add without interaction.}
-\label{fig:stack}
-\end{figure}
-
-The gain is structural rather than incidental. Voting can only alter answers in the
-two-agree/one-differs bucket, where it changes 81; the cascade operates only on the
-all-differ bucket. The sets are disjoint, so the gains add without interaction --- which is
-why the improvement is \emph{exactly} $+42$ for every arm (Section~\ref{sec:full}).
+The verifier is not fully deterministic. With the same model, prompt and temperature 0, two runs
+on 30 questions gave false-rejection rates of 0.500 and 0.417. Judging the first answers again
+for each hint level would therefore reject different questions each time, and the levels could not
+be compared. We cache each verdict under a key made of the provider, model, prompt, question and
+candidate solution. All configurations that share a verifier then see the same verdicts on the
+same first answers.
 
 % ============================================================================
 \section{Experimental Setup}
+\label{sec:setup}
 % ============================================================================
 
-All experiments run on one workstation: NVIDIA RTX 4080 SUPER (16\,GB, driver 560.94),
-32\,GB system RAM, Windows 11, Python 3.11.9, PyTorch 2.6.0+cu124, transformers 5.8.1,
-peft 0.19.1, bitsandbytes 0.49.2, llama.cpp build b10453. Every model, supervisor
-included, runs locally; no cloud service was used for any reported number.
+All experiments run on one PC with an NVIDIA RTX 4080 SUPER (16\,GB), 32\,GB of system memory,
+Windows 11, Python 3.11.9, PyTorch 2.6.0, transformers 5.8.1, peft 0.19.1, bitsandbytes 0.49.2
+and llama.cpp build b10453. The verifiers also run on this PC. ``External'' therefore describes a
+component's role in the design, and external tokens are what a deployment would send and receive.
 
-Attempt 1 is greedy (temperature 0, $\leq$512 new tokens) with repetition penalty 1.15; we
-note that this makes it greedy-with-penalty rather than pure argmax. Additional samples and
-retries use temperature 0.7, with \texttt{top\_p} and \texttt{top\_k} left at library
-defaults. Attempt 1 is generated once and reused across all arms; it was verified
-byte-identical on a 20-example resample.
+The first answer uses greedy decoding with at most 512 new tokens and a repetition penalty of
+1.15. Additional samples and retries use temperature 0.7. The first answer is generated once and
+reused in every configuration; a repeated run on 20 questions was byte-identical.
 
-The untrained baseline is evaluated 8-shot, using the first eight training problems fixed
-across all test questions. This is deliberate: prompted with a bare question the base model
-scores $1.5\%$ and fails to produce an extractable answer on 566 of 1{,}319 problems, so a
-zero-shot baseline would materially overstate the fine-tuning gain.
+The untrained baseline uses eight worked examples, the first eight training problems. With the
+bare question it scores only 1.5\% and gives no readable answer on 566 problems, so a zero-shot
+baseline would overstate the benefit of fine-tuning.
 
-The supervisor prompt was calibrated on 150 \emph{training} problems. An earlier prompt was
-calibrated on test problems; on discovering this we repeated the comparison on held-out
-training data, where the original prompt proved net harmful ($-3.2$ expected answers per
-150) against the adopted prompt ($+2.6$). We report the procedure rather than only the
-outcome.
+The verifier prompt was first chosen on test problems. After noticing this, we repeated the
+comparison on 150 training problems. The original prompt was harmful there ($-3.2$ expected
+correct answers) and the adopted prompt was helpful ($+2.6$), which confirmed the choice.
 
 % ============================================================================
 \section{Results}
+\label{sec:results}
 % ============================================================================
 
-\subsection{Fine-tuning}
+\subsection{Fine-Tuning}
 
 \begin{table}[t]
-\caption{Fine-tuning, full GSM8K test set ($n=1{,}319$).}
+\caption{Fine-tuning on the full GSM8K test set ($n=1{,}319$). Token counts are means per
+question.}
 \label{tab:finetune}
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Condition & Corr. & Acc. & Prompt & Gen. & Total \\
+Condition & Correct & Accuracy & Prompt & Output & Total \\
 \midrule
-Base model, 8-shot & 479 & $36.32\%$ & 1617.7 & 120.6 & 1738.3 \\
-\textbf{QLoRA, 0-shot} & \textbf{737} & $\mathbf{55.88\%}$ & \textbf{87.7} & 125.9 & \textbf{213.5} \\
+Base model, 8-shot & 479 & 36.32\% & 1617.7 & 120.6 & 1738.3 \\
+QLoRA fine-tuned, 0-shot & \textbf{737} & \textbf{55.88\%} & \textbf{87.7} & 125.9 & \textbf{213.5} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-$+19.56$ points at $12.3\%$ of the token cost. The token reduction should be stated
-carefully: the fine-tuned model is not more concise --- it generates slightly more
-($125.9$ against $120.6$). The saving is entirely on the input side, from eliminating the
-eight in-context exemplars.
+Fine-tuning adds 19.56 points and uses 12.3\% of the tokens (Table~\ref{tab:finetune}). The
+fine-tuned model does not write shorter answers. The saving comes from the prompt, which no longer
+needs eight examples.
 
-\subsection{Free baselines and the ceiling}
+\subsection{Baselines Without a Verifier}
 \label{sec:free}
 
 \begin{table}[t]
-\caption{Configurations requiring no second model.}
+\caption{Configurations that need no second model.}
 \label{tab:free}
 \centering
-\small
-\begin{tabular}{@{}lrrc@{}}
-\toprule
-Condition & Correct & Accuracy & Off-device cost \\
-\midrule
-Fine-tuned, single sample & 737 & $55.88\%$ & 0 \\
-Blind retry, take last & 658 & $\mathbf{49.89\%}$ & 0 \\
-Self-consistency@3 & 779 & $\mathbf{59.06\%}$ & 0 \\
-pass@3 ceiling & 962 & $\mathbf{72.93\%}$ & 0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Three observations. \textbf{Blind retry is actively harmful}, costing 6 points: on one
-sample it repaired 141 of 582 wrong answers while breaking 229 of 737 correct ones.
-Resampling is asymmetric and hostile, which is the principal reason verifier
-\emph{precision} matters more than recall in this design. \textbf{Self-consistency is a
-strong free baseline} at $59.06\%$. And \textbf{$72.93\%$ is a hard ceiling}: an answer the
-solver never produces cannot be recovered by any verifier, so all subsequent results should
-be read against the $55.88$--$72.93\%$ band.
-
-\subsection{Gate quality}
-
-\begin{table}[t]
-\caption{Gate signal quality (AUC) on the full test set.}
-\label{tab:auc}
-\centering
-\small
-\begin{tabular}{@{}lcl@{}}
-\toprule
-Signal & AUC & Cost \\
-\midrule
-Length & 0.676 & free \\
-Confidence, final-answer logprob & 0.715 & 1 forward pass \\
-Disagreement ($k=3$ samples) & \textbf{0.840} & 2 extra generations \\
-\textbf{Combined: ties broken by confidence} & \textbf{0.869} & no extra cost \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\caption{Errors caught at a $30\%$ escalation budget (582 errors present).}
-\label{tab:caught}
-\centering
-\small
+\footnotesize
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Signal & Errors caught & Precision \\
+Condition & Correct & Accuracy \\
 \midrule
-Length & 249 & $62.9\%$ \\
-Confidence & 267 & $67.4\%$ \\
-Disagreement & 315 & $79.5\%$ \\
-\textbf{Combined} & \textbf{325} & $\mathbf{82.1\%}$ \\
+Fine-tuned, single sample & 737 & 55.88\% \\
+Blind retry, second answer kept & 658 & 49.89\% \\
+Majority vote of three samples & 779 & 59.06\% \\
+pass@3 (any of three samples correct) & 962 & 72.93\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Disagreement across samples is a substantially stronger error signal than any single-pass
-confidence measure (Table~\ref{tab:auc}), and the gap persists at the operating budget
-(Table~\ref{tab:caught}). The practical consequence is that the best available gate signal
-is already paid for whenever self-consistency is in use.
+Table~\ref{tab:free} gives three reference points. First, retrying without feedback is harmful. It
+repaired 138 of the 582 wrong answers and broke 217 of the 737 correct ones. Every unnecessary
+retry is thus expected to lose accuracy, which is why a verifier's false rejections matter.
+Second, majority voting reaches 59.06\% at no external cost. Third, pass@3 is 72.93\%. We use it
+as a practical ceiling, since it is the share of questions that the solver can answer at least
+once in three attempts without help.
 
-\subsection{Verifier strength is a measured variable}
+\subsection{Gate Quality}
+
+\begin{table}[t]
+\caption{Gate signals: ranking quality over all questions, and errors caught when 30\% (396) are
+escalated. There are 582 errors in total.}
+\label{tab:gate}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Signal & AUC & Caught & Precision & Local cost \\
+\midrule
+Output length & 0.676 & 249 & 62.9\% & none \\
+Confidence & 0.715 & 267 & 67.4\% & 1 forward pass \\
+Disagreement & 0.840 & 315 & 79.5\% & 2 extra samples \\
+\textbf{Combined} & \textbf{0.869} & \textbf{325} & \textbf{82.1\%} & both of the above \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Disagreement detects errors much better than any single-pass signal, and the tie-break improves it
+further (Table~\ref{tab:gate}). When majority voting is already in use, the samples are already
+paid for, and the combined gate costs only one more forward pass.
+
+\subsection{Verifier Comparison}
 \label{sec:ladder}
 
-% ---------------------------------------------------------------------------
-% FIGURE 5
-% REPLACE WITH: the cleaned VERIFIER STRENGTH LADDER diagram.
-%   Current source : reports/figures/technical/fig6_checker_strength_ladder.png
-%   Plain-language twin: reports/figures/fig6_checker_strength_ladder.png
-%   Shows the four rungs and that the curve is NOT monotonic:
-%     2B self (22% caught) -> 9B (89% caught, 19% false-fail, BEST)
-%     -> 30B (84% caught, 26% false-fail, WORSE despite larger) -> oracle
-%   The non-monotonicity is the entire message; keep it unmistakable.
-%   Single column. Save as figures/fig6_checker_strength_ladder.pdf.
-% ---------------------------------------------------------------------------
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig6_checker_strength_ladder.png}
-\caption{Supervisor capability is not monotonically beneficial: the 9B verifier dominates
-the 30B one on every measure taken.}
-\label{fig:ladder}
+\includegraphics[width=\columnwidth]{fig_verifiers.pdf}
+\caption{Verifier quality on the solver's first answers. Recall is the share of wrong answers
+rejected, and the false-rejection rate is the share of correct answers rejected (lower is better).
+Error bars are 95\% Wilson intervals, which are wide for the 30-question self-verification test.}
+\label{fig:verifiers}
 \end{figure}
 
 \begin{table}[t]
-\caption{The verifier ladder.}
+\caption{Verifier cost and error counts behind Fig.~\ref{fig:verifiers}.}
 \label{tab:ladder}
 \centering
-\small
-\begin{tabular}{@{}lccccr@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Verifier & Size & Recall & False-rej. & Prec. & s/judg. \\
+Verifier & File & \shortstack[r]{Errors\\caught} & \shortstack[r]{Correct\\rejected} & \shortstack[r]{Seconds per\\judgment} \\
 \midrule
-Self-verification & 2B & 0.22 & 0.42 & 0.44 & 13.0 \\
-\textbf{Qwen3.5-9B} & 9B & \textbf{0.888} & \textbf{0.186} & \textbf{0.791} & \textbf{1.00} \\
-GLM-4.7-Flash & 30B-A3B & 0.835 & 0.255 & 0.721 & 2.07 \\
-Exact oracle & --- & 1.000 & 0.000 & 1.000 & --- \\
+Solver itself, 2B & --- & 4 / 18 & 5 / 12 & 13.04 \\
+\textbf{Qwen3.5-9B} & 6.0\,GB & \textbf{517 / 582} & \textbf{137 / 737} & \textbf{1.00} \\
+GLM-4.7-Flash, 30B & 17.5\,GB & 486 / 582 & 188 / 737 & 2.07 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Self-verification fails comprehensively.} The 2B solver judging its own work caught
-$22\%$ of errors, wrongly rejected $42\%$ of correct answers, and produced unparseable
-output on 19 of 30 trials. It was also $6\times$ slower per judgment than the 30B model ---
-serving stack and active parameter count dominate total parameter count. This is the
-behaviour self-enhancement bias~\cite{zheng2023judge} predicts.
+Fig.~\ref{fig:verifiers} and Table~\ref{tab:ladder} compare three verifiers. The solver cannot
+check its own work: it caught 22\% of errors, rejected 42\% of correct answers, and gave an
+unreadable reply on 19 of 30 questions. This is in line with the self-preference reported for
+language-model judges~\cite{zheng2023judge}. It was also about six times slower per judgment than
+the 30B model, because it ran on a different serving stack.
 
-\textbf{The 9B verifier dominates the 30B one} on recall ($+31$ errors caught),
-false-reject rate ($-51$ correct answers broken) and precision, at half the latency and a
-third of the file size (5.6\,GB against 16.3\,GB). Given the resampling asymmetry of
-Section~\ref{sec:free}, the false-reject column is the expensive one: a larger verifier
-more willing to find fault with correct reasoning is not more careful, it is more costly.
-There appears to be a verifier scale suited to this task, and 30B overshoots it. The 2B row
-is a 30-question preflight, not a full pass; Section~\ref{sec:limits} explains why we now
-treat preflights as budget decisions only.
+The 9B verifier is better than the 30B one on every measure. It caught 31 more errors, rejected 51
+fewer correct answers, took half the time, and needs about a third of the storage. Larger size did
+not bring better verification here.
 
-\subsection{The full system}
+\subsection{The Full System}
 \label{sec:full}
 
 \begin{table}[t]
-\caption{Accuracy against off-device cost.}
+\caption{Accuracy and external cost. Letters refer to Fig.~\ref{fig:cost}. Tokens are averaged over
+all 1,319 questions. All cascades use L2 hints.}
 \label{tab:full}
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Configuration & Corr. & Acc. & Tok./q & Calls \\
+ & \multicolumn{2}{c}{Accuracy (correct)} & \multicolumn{2}{c}{External cost} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Configuration & Unstacked & Stacked & Tokens/q & Calls \\
 \midrule
-Fine-tuned solver & 737 & $55.88\%$ & 0.0 & 0 \\
-Self-consistency@3 & 779 & $59.06\%$ & 0.0 & 0 \\
-GLM cascade, un-stacked & 784 & $59.44\%$ & 296.0 & 712 \\
-GLM cascade, stacked & 826 & $62.62\%$ & 296.0 & 712 \\
-GLM @ $37.3\%$, stacked & 843 & $63.91\%$ & 369.0 & 889 \\
-GLM combined gate, stacked & 837 & $63.46\%$ & 307.5 & 728 \\
-Qwen cascade, un-stacked & 861 & $65.28\%$ & 345.8 & 728 \\
-\textbf{Qwen combined, stacked} & \textbf{903} & $\mathbf{68.46\%}$ & \textbf{345.8} & \textbf{728} \\
-\textit{pass@3 ceiling} & \textit{962} & \textit{$72.93\%$} & --- & --- \\
+Single sample & 55.88\% (737) & --- & 0 & 0 \\
+Majority vote & --- & 59.06\% (779) & 0 & 0 \\
+(a) GLM, disagreement & 59.44\% (784) & 62.62\% (826) & 296.0 & 712 \\
+(b) GLM, combined & 60.27\% (795) & 63.46\% (837) & 307.5 & 728 \\
+(c) GLM, 37.3\% budget & 60.73\% (801) & 63.91\% (843) & 369.0 & 889 \\
+\textbf{(d) Qwen, combined} & 65.28\% (861) & \textbf{68.46\% (903)} & 345.8 & 728 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% ---------------------------------------------------------------------------
-% FIGURE 6  *** the headline chart ***
-% REPLACE WITH: nothing, unless you want it restyled.
-%   Current source : reports/figures/pareto.pdf  (a real vector PDF -- prefer
-%                    this over the .png for print quality)
-%   Generated by   : experiments/plot_pareto.py, directly from
-%                    reports/fydp3_summary.csv
-%   A dumbbell chart, not a scatter. One row per configuration; the pale marker
-%   is the arm run instead of the vote, the dark one the same run stacked on it.
-%   If redrawn, keep the pairing -- the gap IS the result.
-%   FULL WIDTH (figure*): at \columnwidth its labels fall to about 5pt.
-%   Save as figures/pareto.pdf.
-% ---------------------------------------------------------------------------
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{pareto.pdf}
-\caption{Every supervised configuration, best first. Each is scored twice: the light marker is
-the checker used \emph{instead of} the majority vote, the dark marker the identical run
-\emph{stacked on} it. Every pair differs by exactly $+42$ answers at identical cost. Off-device
-cost is given in the right-hand column rather than as a second axis. The fine-tuned model
-alone, not shown, scores $55.88\%$.}
-\label{fig:pareto}
-\end{figure*}
+\includegraphics[width=\columnwidth]{fig_cost.pdf}
+\caption{Accuracy against external cost for the configurations in Table~\ref{tab:full}. Each
+vertical line joins two versions of the same run, at the same cost.}
+\label{fig:cost}
+\end{figure}
 
-The best configuration reaches $68.46\%$ --- $93.9\%$ of the pass@3 ceiling --- with $70\%$
-of questions resolved entirely on-device and a mean of $345.8$ off-device tokens per
-question across the whole test set.
+The best configuration reaches 68.46\%, which is 93.9\% of the pass@3 value, and resolves 70\% of
+the questions entirely on the device (Table~\ref{tab:full}, Fig.~\ref{fig:cost}). It uses 345.8
+external tokens per question on average, or about 1,150 for each escalated question.
 
-\textbf{The stacking effect.} Every stacked arm gains exactly $+42$ answers over its
-un-stacked counterpart at identical cost: $756\rightarrow798$, $765\rightarrow807$,
-$784\rightarrow826$, $801\rightarrow843$, $795\rightarrow837$. The invariance is the
-structural property predicted in Section~\ref{sec:stacking} --- voting and escalation
-operate on disjoint buckets --- and not a tuned quantity.
+\textbf{Effect of stacking.} Every stacked configuration has exactly 42 more correct answers than
+its unstacked version at the same cost, as explained in Section~\ref{sec:stacking}.
 
-\textbf{Feedback level.} Holding everything else fixed, richer hints help monotonically:
-L0 $57.32\%$, L1 $58.00\%$, L2 $59.44\%$ un-stacked. L2 costs $5.5\times$ L0's output
-tokens for $+2.1$ points. All three arms rejected an identical question set, by the caching
-control of Section~\ref{sec:cache}.
+\textbf{Effect of the verifier.} Replacing the 30B verifier with the 9B one, (b) to (d), adds 66
+correct answers. The change of gate, (a) to (b), adds 11, which is within noise ($p=0.343$).
+Raising the budget from 30\% to 37.3\%, (a) to (c), escalates all 492 split questions and adds 17,
+for 25\% more external tokens.
+
+\textbf{Effect of the hint.} With the 30B verifier and the disagreement gate, unstacked accuracy
+rises with hint detail: 57.32\% for L0, 58.00\% for L1 and 59.44\% for L2. All three levels
+rejected the same first answers, because of the cache described in Section~\ref{sec:cache}.
 
 \subsection{Significance}
 
-Both systems answer identical questions, so we use \emph{exact} McNemar on the discordant
-pairs --- the exact binomial rather than the $\chi^2$ approximation, since several
-discordant counts are small.
-
 \begin{table}[t]
-\caption{Significance (McNemar, exact) against two controls.}
+\caption{Exact McNemar tests against the majority vote. ``Lost'' counts questions that only the
+vote answers correctly, and ``gained'' those that only the cascade does.}
 \label{tab:sig}
 \centering
-\small
-\begin{tabular}{@{}lcc@{}}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Configuration & vs. baseline ($p$) & vs. self-cons. ($p$) \\
+Configuration & Lost & Gained & Net & $p$ \\
 \midrule
-Cascade only, GLM-30B & $<0.001$ & $\mathbf{0.247}$ \\
-Cascade + voting, GLM-30B & $<0.001$ & $<0.001$ \\
-Cascade only, Qwen-9B & $<0.001$ & $<0.001$ \\
-Cascade + voting, Qwen-9B & $<0.001$ & $<0.001$ \\
+(a) GLM, unstacked & 77 & 82 & $+5$ & 0.751 \\
+(b) GLM, unstacked & 76 & 92 & $+16$ & 0.247 \\
+(c) GLM, unstacked & 84 & 106 & $+22$ & 0.127 \\
+(d) Qwen, unstacked & 66 & 148 & $+82$ & $<0.001$ \\
+(a) GLM, stacked & 23 & 70 & $+47$ & $<0.001$ \\
+(b) GLM, stacked & 22 & 80 & $+58$ & $<0.001$ \\
+(c) GLM, stacked & 30 & 94 & $+64$ & $<0.001$ \\
+\textbf{(d) Qwen, stacked} & 12 & 136 & $\mathbf{+124}$ & $<0.001$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The second column is the one that matters, and row 1 is the result we consider most
-important to report. Against free self-consistency, \emph{no un-stacked GLM configuration
-is distinguishable} --- $p=0.062$, $0.275$, $0.751$, $0.127$ and $0.247$ for the five arms.
-As configured, that cascade is not justified over majority voting despite 712 supervisor
-calls.
+All systems answer the same questions, so we use the exact McNemar test on the questions where two
+systems differ (Table~\ref{tab:sig}). No unstacked cascade with the 30B verifier differs
+significantly from the majority vote, including the L0 and L1 variants ($p=0.062$ and $0.275$).
+For 712 verifier calls, configuration (a) gains five answers over a method that needs none.
 
-Two independent remedies recover the result. Stacking moves every arm to significance
-(e.g.\ 23 vs.\ 70 discordant, $p<0.001$). And changing the verifier does so even without
-stacking: the un-stacked Qwen arm reaches $65.28\%$ against $59.06\%$, 148 vs.\ 66
-discordant, $p<0.001$. The original null was a property of the verifier, not of the design.
+Two changes give a significant improvement. The first is stacking: all stacked configurations beat
+the vote, with $p<0.001$ at L2 and $p=0.034$ and $0.002$ at L0 and L1. The second is the verifier:
+the 9B model beats the vote even without stacking. Compared with a single sample, the best
+configuration corrects 190 answers and breaks 24, the largest net gain of any configuration tested.
 
-The best system flips 190 answers wrong$\rightarrow$right against 24
-right$\rightarrow$wrong --- the most favourable ratio of any configuration tested, and a
-direct consequence of the 9B verifier's lower false-reject rate.
-
-\subsection{Latency, and a correction to the cost argument}
+\subsection{Latency}
+\label{sec:latency}
 
 \begin{table}[t]
-\caption{Measured latency ($n=40$ questions).}
+\caption{Measured component times. All on one RTX 4080 SUPER (16\,GB), one question at a time.}
 \label{tab:latency}
 \centering
-\small
-\begin{tabular}{@{}lr@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrr@{}}
 \toprule
-Operation & Mean \\
+Operation & Runtime & $n$ & Mean \\
 \midrule
-Local solution generation & 15.12\,s \\
-Qwen3.5-9B judgment & 1.00\,s \\
-GLM-4.7-Flash judgment & 2.07\,s \\
-On-device path (composed) & 45.37\,s \\
-Escalated path (composed) & 59.05\,s \\
-\textbf{Mean across all questions} & \textbf{49.47\,s} \\
+Solver writes one answer & transformers, 4-bit NF4 & 40 & 15.12\,s \\
+Qwen3.5-9B, one judgment & llama.cpp, GGUF & 40 & 1.00\,s \\
+GLM-4.7-Flash, one judgment & llama.cpp, GGUF & 729 & 2.07\,s \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The composed system is $3.3\times$ slower than a single answer. The breakdown reframes the
-argument: generating three local samples accounts for $91.7\%$ of the time, the retry
-$7.7\%$, and waiting on the supervisor $0.6\%$.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_latency.pdf}
+\caption{Time per question for the best configuration, composed from the means in
+Table~\ref{tab:latency} and the 728 judgments and 579 retries of the full run. These are not
+end-to-end measurements.}
+\label{fig:latency}
+\end{figure}
 
-We state the consequence plainly. \textbf{Rare escalation is justified by data locality and
-monetary cost, not by latency.} The expense is the gate's sampling, which is local. A
-reader should not take ``the cascade is fast'' from this work. Note also that the 2B solver
-through \texttt{transformers} is $15\times$ slower per token than the 9B supervisor through
-\texttt{llama.cpp}, which suggests the largest available speed improvement is a serving
-change rather than a modelling one. These figures come from a desktop GPU, not the
-deployment target, and should be read as a lower bound.
+Table~\ref{tab:latency} gives the measured component times, and Fig.~\ref{fig:latency} combines
+them with the number of calls in the full run. The mean is 52.6\,s per question, 3.5 times a single
+answer. Taking three local samples accounts for 86.3\% of it, local retries for 12.6\%, and the
+verifier for 1.0\%.
+
+Rare escalation is therefore justified by privacy and external cost, and not by speed. The main
+expense is local sampling. The solver needs 15 times as long per call as the 9B verifier, which runs
+on an optimized runtime, so serving the solver in the same way is the most promising way to reduce
+latency. These times come from a desktop GPU and exclude network delay. A phone or an old laptop
+would be slower.
 
 % ============================================================================
 \section{Discussion}
+\label{sec:discussion}
 % ============================================================================
 
-\subsection{The obvious design does not work}
+\subsection{The Obvious Design Does Not Work}
 
-Our first complete system escalated $30\%$ of questions to a 30B supervisor with full hints
-and reached $59.44\%$, against $59.06\%$ for majority voting at zero off-device cost,
-$p=0.751$. Five answers, for 712 supervisor calls.
+Our first complete system sent 30\% of the questions to a 30B verifier with full hints and reached
+59.44\%, against 59.06\% for the free majority vote. The mistake was to treat voting and
+verification as alternatives. They repair different questions: voting settles those with a
+majority answer, and verification helps with those that have none. The gate already draws the three
+samples, so ignoring the vote wastes information that has been paid for. Accepting the vote where
+the samples agree is also the rule used by Yue \textit{et al.}~\cite{yue2024mot}. Our result shows
+what is lost without it in a verify-and-retry cascade.
 
-The error was treating voting and verification as alternatives. They repair disjoint
-question sets: voting resolves the bucket where a majority exists, verification operates
-where no majority exists. Because the gate already samples three times, the vote is
-available at no additional cost, and discarding it is a pure loss. Stacking recovers $+42$
-answers at identical expenditure. We consider this the most transferable finding in the
-paper, because it is the mistake a reader implementing a cascade over a small model is most
-likely to repeat.
+\subsection{Bigger Verifiers Are Not Always Better}
 
-\subsection{Bigger verifiers are not better verifiers}
+A retry breaks correct answers more often than it repairs wrong ones (Section~\ref{sec:free}), so
+each false rejection is expected to cost accuracy. The 30B verifier rejected 26\% of the correct
+answers and the 9B verifier 19\%. This suggests choosing a verifier by its false-rejection rate and
+not by its size. The smaller verifier is also easier to host. The two models come from different
+families, so this comparison does not isolate the effect of size.
 
-The 9B model dominates the 30B on every measured axis. We attribute this to the asymmetry
-established in Section~\ref{sec:free}: because resampling breaks correct answers more often
-than it repairs incorrect ones, every false rejection is a negative-expectation gamble. A
-larger model more inclined to find fault in valid reasoning converts that inclination
-directly into lost accuracy. Verifier selection should therefore optimise false-reject
-rate, not capability in the abstract --- and the 5.6\,GB verifier is also the one that fits
-alongside the solver.
+\subsection{One Verifier Is Not Enough to Judge a Design}
 
-\subsection{The first failure was the verifier's}
-
-The null against self-consistency did not survive the verifier change: the un-stacked Qwen
-configuration beats voting at $p<0.001$. The cascade design was sound throughout; it was
-being evaluated with a verifier whose false-reject rate consumed the gain. This is a
-caution about generalising from a single verifier --- a negative result for a cascade may be
-a negative result for one judge.
+With the 30B verifier, the unstacked cascade looked like a failed idea. With the 9B verifier, the
+same design beats the vote ($p<0.001$). A negative result for a cascade may be a negative result
+for one verifier.
 
 % ============================================================================
 \section{Limitations}
 \label{sec:limits}
 % ============================================================================
 
-\begin{enumerate}
-\item \textbf{The pass@3 ceiling ($72.93\%$) bounds everything.} No verifier can recover an
-answer the solver never generated.
-\item \textbf{We verify final answers, not reasoning.} No claim is made that solutions are
-correct for the right reasons; the hand-labelled study that would establish this was not
-performed.
-\item \textbf{Retries are not reproducible per question.} Aggregate accuracy is stable
-($0.3232$ vs.\ $0.3308$ on the shared set, $p=0.826$) but only $32\%$ of individual final
-answers were identical across runs. Our results are reproducible as rates, not as
-per-question outcomes.
-\item \textbf{Effects below roughly 40 answers are undetectable} at $n=1{,}319$. The
-combined gate's $+11$ ($p=0.343$) lies inside that band; we report it as a cost saving
-($17\%$ fewer off-device tokens) rather than an accuracy claim.
-\item \textbf{Anchoring.} The retry prompt contains the rejected solution, risking
-repetition of the original error. We observed this qualitatively but did not quantify it.
-\item \textbf{The self-verification row is 30 questions.} A 30-question preflight put the
-9B verifier's false-reject rate at $0.417$; the full pass measured $0.186$, reversing the
-recommendation and nearly causing us to discard our best verifier. Part of the cause was
-mechanical --- a 200-token reply cap truncated a model that writes longer replies. The rule
-we adopted: a preflight decides whether to spend the GPU time; it never decides what to
-conclude.
-\item \textbf{The stacking hypothesis was formed after observing test results.} It was not
-pre-registered. We disclose this rather than present it as planned.
-\item \textbf{Verifiers are not bit-reproducible}, which the verdict cache controls for
-within our comparisons but which remains a property of the tooling.
-\item \textbf{All latency is from a desktop GPU}, not from the constrained hardware the
-design targets.
-\item \textbf{Our best score is slightly understated.} The 9B verifier truncated 50 of 728
-replies ($6.9\%$); 8 of those waved through incorrect answers, worth roughly 2 answers.
-\item \textbf{One solver, one dataset.} The gate, tie-break and stacking behaviours are
-demonstrated on \texttt{gemma-4-E2B-it} on GSM8K. This is the most substantial open
-question in the work. The mechanism is shown to work; its generality is future work.
-\item \textbf{GSM8K is a controlled probe, not a workload.} It was selected for automatic,
-unambiguous grading, not because grade-school arithmetic on-device is a pressing need.
-\end{enumerate}
+\textbf{Scope.} We tested one solver on one dataset. Whether the gate and the stacking effect hold
+for other models is the main open question. GSM8K was chosen because its answers can be graded
+automatically, not because it represents on-device use.
+
+\textbf{Final answers only.} We did not check by hand whether correct answers follow from correct
+reasoning.
+
+\textbf{Choices made on test data.} The stacking rule was formed after seeing test results, and the
+gate signals were compared on the test set. The gate has no fitted weight, but its form was
+selected there. It also ranks the whole test set at once; a deployed system would need a fixed
+threshold.
+
+\textbf{Variation between runs.} Retries are sampled. When the 396 escalated questions were
+run again, accuracy was stable (32.3\% and 33.1\%, $p=0.826$), but only 32\% of the final answers were
+identical. Our findings are rates and not outcomes for single questions. Gains below roughly 40
+answers cannot be detected reliably at this sample size.
+
+\textbf{Small preliminary tests.} The self-verification result rests on 30 questions. A test of that
+size also put the 9B verifier's false-rejection rate at 0.417, against 0.186 on the full set, and
+nearly led us to discard our best verifier. We now use small tests only to decide whether a full
+run is worth its cost.
+
+\textbf{Truncated replies.} The 9B verifier exceeded its output limit on 50 of 728 replies (6.9\%).
+These count as accepts. Eight of them let a wrong first answer pass.
+
+\textbf{Hardware.} No measurement was made on a phone or a low-power device. The embedding tables,
+about half of the stored parameters, are not quantized by our 4-bit loader, so the solver's memory
+use is well above that of a fully 4-bit model.
 
 % ============================================================================
 \section{Conclusion}
+\label{sec:conclusion}
 % ============================================================================
 
-We built and measured an edge-constrained supervised cascade for grade-school mathematical
-reasoning. A 4-bit 2B solver fine-tuned with QLoRA reaches $55.88\%$ on GSM8K; adding a
-self-consistency vote, a free disagreement gate, and a 9B supervisor consulted on $30\%$ of
-questions reaches $68.46\%$, or $93.9\%$ of the pass@3 ceiling, with $70\%$ of questions
-resolved entirely on-device.
+This paper studied a cascade in which a small on-device model answers every question and a larger
+external verifier may only judge and give hints. On GSM8K, fine-tuning, majority voting and
+verification of 30\% of the questions raise a 4-bit Gemma-4-E2B solver to 68.46\%, while 70\% of
+the questions stay on the device. Three conclusions follow. The cascade should be built on top of
+majority voting, because the two repair different questions and the vote is already paid for.
+Verifier quality does not simply follow model size, and the false-rejection rate deserves as much
+attention as recall. Finally, disagreement between samples is a much better error signal than the
+model's own confidence, which is still useful for breaking ties.
 
-Three findings we would defend. A supervised cascade must be \emph{stacked on}
-self-consistency rather than substituted for it: substituted, ours was statistically
-indistinguishable from free voting; stacked, every arm gained exactly $+42$ answers at
-identical cost. Verifier capability is not monotonic in size --- a 9B verifier dominated a
-30B one on every measure while running twice as fast. And the strongest gate signal is free
-when voting is already in use, since sample disagreement (AUC $0.840$) outperforms
-single-pass confidence ($0.715$), with a lexicographic tie-break reaching $0.869$ without
-introducing a tunable weight.
+The next step is to run the solver on the same optimized runtime as the verifier, since local
+sampling accounts for most of the time. The gate and the stacking effect should then be tested with
+other solvers and datasets, the system should be measured on low-power hardware, and a sample of
+solutions should be checked by hand for valid reasoning.
 
-Future work, in order of expected value: serve the solver through the same optimised runtime
-as the supervisor, since $91.7\%$ of latency is local sampling and the supervisor is
-$15\times$ faster per token; test whether the gate and stacking behaviours transfer to a
-different solver; measure on the constrained hardware the design targets; and hand-label a
-reasoning sample to close Limitation 2.
-
-% ============================================================================
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

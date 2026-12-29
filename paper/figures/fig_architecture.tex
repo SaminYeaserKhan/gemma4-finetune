@@ -1,0 +1,45 @@
+% Fig. 1: what runs on the device, what runs outside it, and what crosses between.
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=1.6mm]},
+  box/.style={draw=devline, fill=white, rounded corners=1.5pt, align=center,
+              inner sep=2.5pt, line width=0.6pt},
+  flow/.style={->, line width=0.6pt, draw=black!75},
+  cross/.style={->, line width=0.9pt, draw=extline},
+  lab/.style={font=\scriptsize, align=center, inner sep=1pt}]
+  % on-device components
+  \node[box, text width=18mm] (solver) at (0,0)
+       {\textbf{Solver}\\[-1pt]\scriptsize Gemma-4-E2B,\\[-2pt]\scriptsize 4-bit + LoRA};
+  \node[box, text width=18mm] (vote) at (2.95,0.62)
+       {\textbf{Majority vote}};
+  \node[box, text width=18mm] (gate) at (2.95,-0.62)
+       {\textbf{Gate}\\[-1pt]\scriptsize disagreement,\\[-2pt]\scriptsize then confidence};
+  \node[box, fill=devline, text=white, text width=15mm] (ans) at (5.75,0.62)
+       {\textbf{Answer}};
+  \draw[flow] (solver.east) -- ++(0.27,0) |- (vote.west);
+  \draw[flow] (solver.east) -- ++(0.27,0) |- (gate.west);
+  \node[lab, anchor=south] at (1.47,0.71) {3 samples};
+  \draw[flow] (vote) -- node[lab, above, yshift=1pt] {settled} (ans);
+  % retry returns to the answer
+  \node[box, text width=15mm] (retry) at (5.75,-0.62) {\textbf{Solver}\\[-1pt]\scriptsize up to 2 retries};
+  \draw[flow] (retry) -- (ans);
+  % external side
+  \node[box, draw=extline, text width=60mm] (ver) at (2.9,-3.05)
+       {\textbf{Verifier} (Qwen3.5-9B): judges the working and names the
+        mistake. It never sees the reference answer and never writes the solution.};
+  % crossings
+  \draw[cross] (gate.south) -- node[lab, left, pos=0.42, xshift=-2pt]
+       {question + solution,\\30\% of questions} (gate.south |- ver.north);
+  \draw[cross] (retry.south |- ver.north) -- node[lab, left, pos=0.58, xshift=-2pt]
+       {verdict + hint} (retry.south);
+  % zones
+  \begin{scope}[on background layer]
+    \node[fill=devfill, draw=devline, rounded corners=3pt, line width=0.7pt,
+          fit={(-1.12,1.35) (6.7,-1.22)}, inner sep=1.5pt] (dev) {};
+    \node[fill=extfill, draw=extline, rounded corners=3pt, line width=0.7pt, dashed,
+          fit={(-1.12,-2.2) (6.7,-3.62)}, inner sep=1.5pt] (ext) {};
+  \end{scope}
+  \node[lab, anchor=north west, text=devline] at ([xshift=1pt,yshift=-1pt]dev.north west)
+       {\textbf{ON THE DEVICE}};
+  \node[lab, anchor=north west, text=extline] at ([xshift=1pt,yshift=-1pt]ext.north west)
+       {\textbf{EXTERNAL}};
+\end{tikzpicture}

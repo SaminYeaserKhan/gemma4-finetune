@@ -11,7 +11,7 @@
 > result here needs positioning against published work, that file does it.
 
 
-**Living document. Last updated: 2026-08-29.**
+**Living document. Last updated: 2026-12-29.**
 
 This is the write-up source of truth: every measured number with its provenance, every
 design decision with the reason it was made, every known weakness, and the answers to
@@ -1042,6 +1042,26 @@ slower still, which moves the balance *further* towards local cost and makes the
 0.6% cloud share smaller, not larger. A genuine edge measurement needs the
 benchmark run on such a device; it requires only the solver, not the checker.
 
+#### 5.9.1 Correction, 2026-12-29: the composition above left out half the retries
+
+`latency_profile()` charges one judgment and at most one retry per escalated question.
+The reported run (`15_pipeline_qwen9b_BEST_RESULT.jsonl`) made **728 judgments and 579
+retries** for its 396 escalations, because 247 questions were retried twice. Composing
+the same measured component means with the real call counts
+(`python experiments/plot_paper_figures.py`) gives:
+
+| | Was | Corrected | Share |
+|---|---|---|---|
+| Three local samples | 45.37 s | 45.37 s | **86.3%** |
+| Local retries | 3.80 s | 6.64 s | 12.6% |
+| Waiting on the checker | 0.30 s | 0.55 s | 1.0% |
+| **Average, all questions** | 49.47 s | **52.56 s** | 3.5x one answer |
+| Escalated path | 59.05 s | **69.31 s** | |
+
+The conclusion is unchanged: local sampling dominates and the checker is almost free.
+Use the corrected figures. The IEEE paper does. `reports/latency_benchmark.json` and the
+older reports still hold the first composition.
+
 ### 5.10 Does the gate transfer to a different solver? — DESIGNED, NOT RUN (decision 2026-09-11)
 
 > **Status: deferred by the user on 2026-09-11, to be run only if the supervisor
@@ -1303,6 +1323,24 @@ anywhere that answers are correct for the right reasons**, only that the final n
 match. A model can reach the right total by a wrong route, and this thesis cannot
 distinguish those cases. State this plainly rather than letting a reader assume
 otherwise.
+
+### 8.8a The 2.39 GB memory footprint was wrong — retracted 2026-12-29
+`docs/PAPER.md`, `docs/PAPER_IEEE.md` and the earlier paper state that the deployed solver
+needs 2.39 GB and is the smallest of the systems compared. That figure is 5.12B
+parameters x 4 bits. bitsandbytes quantises only linear layers, and `layers.txt` shows
+`embed_tokens` and `embed_tokens_per_layer` as embeddings, not `Linear4bit`. Those two
+tables hold about 2.75B parameters (262,144 x 1,536 plus 262,144 x 35 x 256) and stay at
+16-bit, so the weights are nearer **6.2 GiB** (calculated, not measured). **Do not claim a
+smaller footprint than TinyGSM or Qwen2.5-1.5B.** The IEEE paper no longer does.
+
+### 8.8b Closest prior work was missing — found 2026-12-29
+Yue et al., "Large Language Model Cascades with Mixture of Thought Representations"
+(ICLR 2024, arXiv:2310.03094) sample a weak model several times, accept its majority
+answer when agreement is high, and otherwise call a stronger model. That is our
+disagreement gate, and accepting the vote first is our stacking rule. What remains ours:
+the larger model only judges and hints, the comparison against the free vote is paired,
+the confidence tie-break, and the verifier comparison. Expect this question at the
+defence.
 
 ### 8.9 A single solver — the generality of the gate is untested
 Every result comes from one base model, `gemma-4-E2B-it`. The gate, the confidence

@@ -1,145 +1,180 @@
-% Bibliography for the FYDP thesis.
-% Generated from docs/RELATED_WORK.md -- edit that file, then re-extract.
-% Every arXiv id was checked against arxiv.org. Confirm proceedings page numbers before submission.
+% Bibliography of the IEEE paper, rebuilt on 2026-12-29 because the previous list had
+% wrong authors or identifiers in several entries. Checked by web search, not by opening
+% each paper. NeurIPS page ranges are the part still worth confirming before submission.
 
+@IEEEtranBSTCTL{IEEEexample:BSTcontrol,
+  CTLuse_forced_etal = "yes", CTLmax_names_forced_etal = "6", CTLnames_show_etal = "3"
+}
+
+% ---- small models, large models, and running them ------------------------------------
 @article{cobbe2021gsm8k,
   title={Training Verifiers to Solve Math Word Problems},
   author={Cobbe, Karl and Kosaraju, Vineet and Bavarian, Mohammad and Chen, Mark and Jun, Heewoo and Kaiser, Lukasz and Plappert, Matthias and Tworek, Jerry and Hilton, Jacob and Nakano, Reiichiro and Hesse, Christopher and Schulman, John},
-  journal={arXiv preprint arXiv:2110.14168}, year={2021}
+  journal={{arXiv preprint arXiv:2110.14168}}, year={2021}
 }
 @inproceedings{wei2022cot,
   title={Chain-of-Thought Prompting Elicits Reasoning in Large Language Models},
   author={Wei, Jason and Wang, Xuezhi and Schuurmans, Dale and Bosma, Maarten and Ichter, Brian and Xia, Fei and Chi, Ed and Le, Quoc and Zhou, Denny},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)}, year={2022}
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={35}, pages={24824--24837}, year={2022}
 }
-@inproceedings{wang2023selfconsistency,
-  title={Self-Consistency Improves Chain of Thought Reasoning in Language Models},
-  author={Wang, Xuezhi and Wei, Jason and Schuurmans, Dale and Le, Quoc and Chi, Ed and Narang, Sharan and Chowdhery, Aakanksha and Zhou, Denny},
-  booktitle={International Conference on Learning Representations (ICLR)}, year={2023}
+@article{llama3,
+  title={The {Llama} 3 Herd of Models},
+  author={Grattafiori, Aaron and Dubey, Abhimanyu and Jauhri, Abhinav and Pandey, Abhinav and Kadian, Abhishek and Al-Dahle, Ahmad and Letman, Aiesha and others},
+  journal={{arXiv preprint arXiv:2407.21783}}, year={2024}
+}
+@article{deepseekv3,
+  title={{DeepSeek-V3} Technical Report},
+  author={{DeepSeek-AI}},
+  journal={{arXiv preprint arXiv:2412.19437}}, year={2024}
+}
+@inproceedings{alizadeh2024flash,
+  title={{LLM} in a Flash: Efficient Large Language Model Inference with Limited Memory},
+  author={Alizadeh, Keivan and Mirzadeh, Seyed Iman and Belenko, Dmitry and Khatamifard, S. Karen and Cho, Minsik and Del Mundo, Carlo C and Rastegari, Mohammad and Farajtabar, Mehrdad},
+  booktitle={{Proc. 62nd Annu. Meeting Assoc. Comput. Linguistics (ACL)}}, pages={12562--12584}, year={2024}
+}
+@inproceedings{liu2024mobilellm,
+  title={{MobileLLM}: Optimizing Sub-billion Parameter Language Models for On-Device Use Cases},
+  author={Liu, Zechun and Zhao, Changsheng and Iandola, Forrest and Lai, Chen and Tian, Yuandong and Fedorov, Igor and Xiong, Yunyang and Chang, Ernie and Shi, Yangyang and Krishnamoorthi, Raghuraman and Lai, Liangzhen and Chandra, Vikas},
+  booktitle={{Proc. 41st Int. Conf. Mach. Learn. (ICML)}}, pages={32431--32454}, year={2024}
+}
+@article{qu2025mobile,
+  title={Mobile Edge Intelligence for Large Language Models: A Contemporary Survey},
+  author={Qu, Guanqiao and Chen, Qiyuan and Wei, Wei and Lin, Zheng and Chen, Xianhao and Huang, Kaibin},
+  journal={{IEEE Commun. Surveys Tuts.}}, year={2025}, note={doi: 10.1109/COMST.2025.3527641}
+}
+@inproceedings{lu2025demystifying,
+  title={Demystifying Small Language Models for Edge Deployment},
+  author={Lu, Zhenyan and Li, Xiang and Cai, Dongqi and Yi, Rongjie and Liu, Fangming and Liu, Wei and Luan, Jian and Zhang, Xiwen and Lane, Nicholas D and Xu, Mengwei},
+  booktitle={{Proc. 63rd Annu. Meeting Assoc. Comput. Linguistics (ACL)}}, pages={14747--14764}, year={2025}
+}
+@article{lu2024smallsurvey,
+  title={Small Language Models: Survey, Measurements, and Insights},
+  author={Lu, Zhenyan and Li, Xiang and Cai, Dongqi and Yi, Rongjie and Liu, Fangming and Zhang, Xiwen and Lane, Nicholas D and Xu, Mengwei},
+  journal={{arXiv preprint arXiv:2409.15790}}, year={2024}
+}
+@article{bondarenko2026edge,
+  title={Efficient Reasoning on the Edge},
+  author={Bondarenko, Yelysei and Hehn, Thomas and Hesselink, Rob and Lepert, Romain and Massoli, Fabio Valerio and Mironov, Evgeny and Mirvakhabova, Leyla and others},
+  journal={{arXiv preprint arXiv:2603.16867}}, year={2026}
 }
 @inproceedings{hu2022lora,
   title={{LoRA}: Low-Rank Adaptation of Large Language Models},
   author={Hu, Edward J and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
-  booktitle={International Conference on Learning Representations (ICLR)}, year={2022}
+  booktitle={{Proc. 10th Int. Conf. Learn. Represent. (ICLR)}}, year={2022}
 }
 @inproceedings{dettmers2023qlora,
   title={{QLoRA}: Efficient Finetuning of Quantized {LLM}s},
   author={Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)}, year={2023}
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={36}, pages={10088--10115}, year={2023}
 }
-@article{chen2023frugalgpt,
-  title={{FrugalGPT}: How to Use Large Language Models While Reducing Cost and Improving Performance},
-  author={Chen, Lingjiao and Zaharia, Matei and Zou, James},
-  journal={arXiv preprint arXiv:2305.05176}, year={2023}
+@article{li2025smallmodels,
+  title={Small Models Struggle to Learn from Strong Reasoners},
+  author={Li, Yuetai and Yue, Xiang and Xu, Zhangchen and Jiang, Fengqing and Niu, Luyao and Lin, Bill Yuchen and Ramasubramanian, Bhaskar and Poovendran, Radha},
+  journal={{arXiv preprint arXiv:2502.12143}}, year={2025}
 }
-@article{gupta2024cascades,
-  title={Language Model Cascades: Token-level Uncertainty and Beyond},
-  author={Gupta, Neha and Narasimhan, Harikrishna and Jitkrittum, Wittawat and Rawat, Ankit Singh and Menon, Aditya Krishna and Kumar, Sanjiv},
-  journal={arXiv preprint arXiv:2404.10136}, year={2024}
+@article{liu2023tinygsm,
+  title={{TinyGSM}: Achieving {\textgreater}80\% on {GSM8k} with Small Language Models},
+  author={Liu, Bingbin and Bubeck, Sebastien and Eldan, Ronen and Kulkarni, Janardhan and Li, Yuanzhi and Nguyen, Anh and Ward, Rachel and Zhang, Yi},
+  journal={{arXiv preprint arXiv:2312.09241}}, year={2023}
 }
-@article{zellinger2025abstention,
-  title={Cost-Saving {LLM} Cascades with Early Abstention},
-  author={Zellinger, Michael J and Liu, Rex and Thomson, Matt},
-  journal={arXiv preprint arXiv:2502.09054}, year={2025}
+@article{qwen2024qwen25,
+  title={{Qwen2.5} Technical Report},
+  author={{Qwen Team}},
+  journal={{arXiv preprint arXiv:2412.15115}}, year={2024}
 }
-@article{ong2024routellm,
-  title={{RouteLLM}: Learning to Route {LLM}s with Preference Data},
-  author={Ong, Isaac and Almahairi, Amjad and Wu, Vincent and Chiang, Wei-Lin and Wu, Tianhao and Gonzalez, Joseph E and Kadous, M Waleed and Stoica, Ion},
-  journal={arXiv preprint arXiv:2406.18665}, year={2024}
+
+% ---- test-time sampling and self-correction ------------------------------------------
+@inproceedings{wang2023selfconsistency,
+  title={Self-Consistency Improves Chain of Thought Reasoning in Language Models},
+  author={Wang, Xuezhi and Wei, Jason and Schuurmans, Dale and Le, Quoc and Chi, Ed and Narang, Sharan and Chowdhery, Aakanksha and Zhou, Denny},
+  booktitle={{Proc. 11th Int. Conf. Learn. Represent. (ICLR)}}, year={2023}
 }
-@inproceedings{zheng2023judge,
-  title={Judging {LLM}-as-a-Judge with {MT-Bench} and Chatbot Arena},
-  author={Zheng, Lianmin and Chiang, Wei-Lin and Sheng, Ying and Zhuang, Siyuan and Wu, Zhanghao and Zhuang, Yonghao and Lin, Zi and Li, Zhuohan and Li, Dacheng and Xing, Eric P and Zhang, Hao and Gonzalez, Joseph E and Stoica, Ion},
-  booktitle={NeurIPS Datasets and Benchmarks Track}, year={2023}
+@inproceedings{aggarwal2023adaptive,
+  title={Let's Sample Step by Step: Adaptive-Consistency for Efficient Reasoning and Coding with {LLM}s},
+  author={Aggarwal, Pranjal and Madaan, Aman and Yang, Yiming and {Mausam}},
+  booktitle={{Proc. Conf. Empirical Methods Natural Lang. Process. (EMNLP)}}, pages={12375--12396}, year={2023}
 }
-@article{lightman2023verify,
-  title={Let's Verify Step by Step},
-  author={Lightman, Hunter and Kosaraju, Vineet and Burda, Yura and Edwards, Harri and Baker, Bowen and Lee, Teddy and Leike, Jan and Schulman, John and Sutskever, Ilya and Cobbe, Karl},
-  journal={arXiv preprint arXiv:2305.20050}, year={2023}
+@inproceedings{snell2025testtime,
+  title={Scaling {LLM} Test-Time Compute Optimally Can be More Effective than Scaling Parameters for Reasoning},
+  author={Snell, Charlie and Lee, Jaehoon and Xu, Kelvin and Kumar, Aviral},
+  booktitle={{Proc. 13th Int. Conf. Learn. Represent. (ICLR)}}, year={2025}
+}
+@article{loo2025selfconsistency,
+  title={Self-Consistency Is Losing Its Edge: Diminishing Returns and Rising Costs in Modern {LLM}s},
+  author={Loo, Chiyan},
+  journal={{arXiv preprint arXiv:2511.00751}}, year={2025}
 }
 @inproceedings{huang2024selfcorrect,
   title={Large Language Models Cannot Self-Correct Reasoning Yet},
   author={Huang, Jie and Chen, Xinyun and Mishra, Swaroop and Zheng, Huaixiu Steven and Yu, Adams Wei and Song, Xinying and Zhou, Denny},
-  booktitle={International Conference on Learning Representations (ICLR)}, year={2024}
-}
-@inproceedings{zhang2024strongverifiers,
-  title={Small Language Models Need Strong Verifiers to Self-Correct Reasoning},
-  author={Zhang, Yunxiang and Khalifa, Muhammad and Logeswaran, Lajanugen and Kim, Jaekyeom and Lee, Moontae and Lee, Honglak and Wang, Lu},
-  booktitle={Findings of the Association for Computational Linguistics (ACL)}, year={2024}
+  booktitle={{Proc. 12th Int. Conf. Learn. Represent. (ICLR)}}, year={2024}
 }
 @inproceedings{madaan2023selfrefine,
   title={Self-Refine: Iterative Refinement with Self-Feedback},
-  author={Madaan, Aman and Tandon, Niket and Gupta, Prakhar and Hallinan, Skyler and Gao, Luyu and Wiegreffe, Sarah and Alon, Uri and Dziri, Nouha and Prabhumoye, Shrimai and Yang, Yiming and Gupta, Shashank and Majumder, Bodhisattwa Prasad and Hermann, Katherine and Welleck, Sean and Yazdanbakhsh, Amir and Clark, Peter},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)}, year={2023}
+  author={Madaan, Aman and Tandon, Niket and Gupta, Prakhar and Hallinan, Skyler and Gao, Luyu and Wiegreffe, Sarah and Alon, Uri and others},
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={36}, pages={46534--46594}, year={2023}
 }
 @inproceedings{shinn2023reflexion,
   title={Reflexion: Language Agents with Verbal Reinforcement Learning},
   author={Shinn, Noah and Cassano, Federico and Berman, Edward and Gopinath, Ashwin and Narasimhan, Karthik and Yao, Shunyu},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)}, year={2023}
-}
-@inproceedings{aggarwal2023adaptive,
-  title={Let's Sample Step by Step: Adaptive-Consistency for Efficient Reasoning and Coding with {LLM}s},
-  author={Aggarwal, Pranjal and Madaan, Aman and Yang, Yiming and Mausam},
-  booktitle={Conference on Empirical Methods in Natural Language Processing (EMNLP)}, year={2023}
-}
-@article{snell2024testtime,
-  title={Scaling {LLM} Test-Time Compute Optimally can be More Effective than Scaling Model Parameters},
-  author={Snell, Charlie and Lee, Jaehoon and Xu, Kelvin and Kumar, Aviral},
-  journal={arXiv preprint arXiv:2408.03314}, year={2024}
-}
-@article{kim2023bild,
-  title={Speculative Decoding with Big Little Decoder},
-  author={Kim, Sehoon and Mangalam, Karttikeya and Moon, Suhong and Malik, Jitendra and Mahoney, Michael W and Gholami, Amir and Keutzer, Kurt},
-  journal={arXiv preprint arXiv:2302.07863}, year={2023}
-}
-@article{lu2024smallsurvey,
-  title={A Survey of Small Language Models},
-  author={Lu, Zhenyan and Li, Xiang and Cai, Dongqi and Yi, Rongjie and Liu, Fangming and Zhang, Xiwen and Lane, Nicholas D and Xu, Mengwei},
-  journal={arXiv preprint arXiv:2410.20011}, year={2024}
-}
-@article{liu2023tinygsm,
-  title={{TinyGSM}: achieving >80\% on {GSM8K} with small language models},
-  author={Liu, Bingbin and Bubeck, Sebastien and Eldan, Ronen and Kulkarni, Janardhan and Li, Yuanzhi and Nguyen, Anh and Ward, Rachel and Zhang, Yi},
-  journal={arXiv preprint arXiv:2312.09241}, year={2023}
-}
-@article{qwen2024qwen25,
-  title={Qwen2.5 Technical Report},
-  author={{Qwen Team}},
-  journal={arXiv preprint arXiv:2412.15115}, year={2024}
-}
-@article{bi2025judgeboard,
-  title={{JudgeBoard}: Benchmarking and Enhancing Small Language Models for Reasoning Evaluation},
-  author={Bi, Zhenyu and Srivastava, Gaurav and Li, Yang and Lu, Meng and Roy, Swastik and Ziyadi, Morteza and Wang, Xuan},
-  journal={arXiv preprint arXiv:2511.15958}, year={2025}
-}
-@article{unified2026deployment,
-  title={Unified Deployment-Aware Evaluation of Open Reasoning Language Models},
-  note={Reports Gemma-4-E2B at 0.460 on GSM8K, few-shot CoT, 100 examples, bfloat16},
-  journal={arXiv preprint arXiv:2604.07035}, year={2026}
-}
-@article{wang2025slmmux,
-  title={{SLM-MUX}: Orchestrating Small Language Models for Reasoning},
-  author={Wang, Chenyu and Wan, Zishen and Kang, Hao and Chen, Emma and Xie, Zhiqiang and Krishna, Tushar and Reddi, Vijay Janapa and Du, Yilun},
-  journal={arXiv preprint arXiv:2510.05077}, year={2025}
-}
-@article{bondarenko2026edge,
-  title={Efficient Reasoning on the Edge},
-  author={Bondarenko, Yelysei and Hehn, Thomas and Hesselink, Rob and Lepert, Romain and Massoli, Fabio Valerio and Mironov, Evgeny and Mirvakhabova, Leyla and Orekondy, Tribhuvanesh and Stasis, Spyridon and Kuzmin, Andrey and Kuzina, Anna and Nagel, Markus and Nayak, Ankita and Rainone, Corrado and de Rooij, Ork and Whatmough, Paul N and Behboodi, Arash and Bejnordi, Babak Ehteshami},
-  journal={arXiv preprint arXiv:2603.16867}, year={2026}
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={36}, pages={8634--8652}, year={2023}
 }
 
-% Discussed in docs/RELATED_WORK.md and cited by the paper, but missing from this
-% file until the LaTeX build surfaced them as undefined citations.
-@article{li2025smallmodels,
-  title={Small Models Struggle to Learn from Strong Reasoners},
-  author={Li, Yuetai and Yue, Xiang and Xu, Zhangchen and Jiang, Fengqing and Niu, Luyao and Lin, Bill Yuchen and Ramasubramanian, Bhaskar and Poovendran, Radha},
-  journal={arXiv preprint arXiv:2502.12143}, year={2025}
+% ---- cascades and routing ------------------------------------------------------------
+@article{chen2024frugalgpt,
+  title={{FrugalGPT}: How to Use Large Language Models While Reducing Cost and Improving Performance},
+  author={Chen, Lingjiao and Zaharia, Matei and Zou, James},
+  journal={{Trans. Mach. Learn. Res.}}, year={2024}
 }
-@article{notallvotes2024,
-  title={Not All Votes Count! Programs as Verifiers Improve Self-Consistency of Language Models for Math Reasoning},
-  journal={arXiv preprint arXiv:2410.12608}, year={2024}
+@inproceedings{yue2024mot,
+  title={Large Language Model Cascades with Mixture of Thought Representations for Cost-Efficient Reasoning},
+  author={Yue, Murong and Zhao, Jie and Zhang, Min and Du, Liang and Yao, Ziyu},
+  booktitle={{Proc. 12th Int. Conf. Learn. Represent. (ICLR)}}, year={2024}
 }
-@article{selfconsistency2025edge,
-  title={Self-Consistency Is Losing Its Edge: Diminishing Returns and Rising Costs in Modern {LLM}s},
-  journal={arXiv preprint arXiv:2511.00751}, year={2025}
+@inproceedings{aggarwal2024automix,
+  title={{AutoMix}: Automatically Mixing Language Models},
+  author={Aggarwal, Pranjal and Madaan, Aman and Anand, Ankit and Potharaju, Srividya Pranavi and Mishra, Swaroop and Zhou, Pei and Gupta, Aditya and others},
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={37}, year={2024}
+}
+@inproceedings{gupta2024cascades,
+  title={Language Model Cascades: Token-Level Uncertainty and Beyond},
+  author={Gupta, Neha and Narasimhan, Harikrishna and Jitkrittum, Wittawat and Rawat, Ankit Singh and Menon, Aditya Krishna and Kumar, Sanjiv},
+  booktitle={{Proc. 12th Int. Conf. Learn. Represent. (ICLR)}}, year={2024}
+}
+@article{zellinger2025abstention,
+  title={Cost-Saving {LLM} Cascades with Early Abstention},
+  author={Zellinger, Michael J and Liu, Rex and Thomson, Matt},
+  journal={{arXiv preprint arXiv:2502.09054}}, year={2025}
+}
+@inproceedings{ong2025routellm,
+  title={{RouteLLM}: Learning to Route {LLM}s from Preference Data},
+  author={Ong, Isaac and Almahairi, Amjad and Wu, Vincent and Chiang, Wei-Lin and Wu, Tianhao and Gonzalez, Joseph E and Kadous, M Waleed and Stoica, Ion},
+  booktitle={{Proc. 13th Int. Conf. Learn. Represent. (ICLR)}}, year={2025}
+}
+@inproceedings{kim2023bild,
+  title={Speculative Decoding with Big Little Decoder},
+  author={Kim, Sehoon and Mangalam, Karttikeya and Moon, Suhong and Malik, Jitendra and Mahoney, Michael W and Gholami, Amir and Keutzer, Kurt},
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={36}, year={2023}
+}
+
+% ---- models as verifiers -------------------------------------------------------------
+@inproceedings{zheng2023judge,
+  title={Judging {LLM}-as-a-Judge with {MT-Bench} and {Chatbot Arena}},
+  author={Zheng, Lianmin and Chiang, Wei-Lin and Sheng, Ying and Zhuang, Siyuan and Wu, Zhanghao and Zhuang, Yonghao and Lin, Zi and Li, Zhuohan and Li, Dacheng and Xing, Eric P and Zhang, Hao and Gonzalez, Joseph E and Stoica, Ion},
+  booktitle={{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}}, volume={36}, pages={46595--46623}, year={2023}
+}
+@inproceedings{lightman2024verify,
+  title={Let's Verify Step by Step},
+  author={Lightman, Hunter and Kosaraju, Vineet and Burda, Yuri and Edwards, Harrison and Baker, Bowen and Lee, Teddy and Leike, Jan and Schulman, John and Sutskever, Ilya and Cobbe, Karl},
+  booktitle={{Proc. 12th Int. Conf. Learn. Represent. (ICLR)}}, year={2024}
+}
+@article{toh2024notallvotes,
+  title={Not All Votes Count! {Programs} as Verifiers Improve Self-Consistency of Language Models for Math Reasoning},
+  author={Toh, Vernon Y. H. and Ghosal, Deepanway and Poria, Soujanya},
+  journal={{arXiv preprint arXiv:2410.12608}}, year={2024}
+}
+@inproceedings{zhang2024strongverifiers,
+  title={Small Language Models Need Strong Verifiers to Self-Correct Reasoning},
+  author={Zhang, Yunxiang and Khalifa, Muhammad and Logeswaran, Lajanugen and Kim, Jaekyeom and Lee, Moontae and Lee, Honglak and Wang, Lu},
+  booktitle={{Findings Assoc. Comput. Linguistics: ACL 2024}}, pages={15637--15653}, year={2024}
 }
