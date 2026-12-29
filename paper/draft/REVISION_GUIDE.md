@@ -1,152 +1,109 @@
 # Revision guide
 
-`sections/` holds **your** text from the Google Docs PDF, moved to LaTeX without rewording.
-Red tags in the PDF, such as **[M3]**, match the notes below. For each one, choose:
+`sections/` holds the team's text from the Google Docs PDF. Only three things have been changed
+in it so far: your name, "verifier" to "supervisor" for our own model, and the added citations
+listed under point 6.
 
-- **"use it"**: I insert my suggested segment as it is.
-- **your own words**: send them in chat or type them into the `.tex` file. I check the facts,
-  grammar and LaTeX, and keep your wording.
-- **"skip"**: we leave it.
+- **Red tags** are changes your supervisor asked for. We do these.
+- **Blue tags** are factual errors she did **not** mention. Nothing has been changed. Show her
+  Part 2 and let her decide.
 
-Delete the tag when a note is done. `\showtagsfalse` in `main.tex` hides them all.
-Notes marked **must fix** are factual errors. The rest are clarity or supervisor requests.
+Send me your paragraph with its tag (for example "I1: ...") and I will put it in, check the facts
+and the LaTeX, and remove the tag.
 
 ---
 
-## Abstract
+# Part 1: what she asked for (red)
 
-- **A1** *(supervisor)* Too many numbers. Keep one or two. Aim for 150 to 200 words in this order:
-  problem, method, setting, main result, conclusion.
-- **A2** *(supervisor)* The "data center" claim moves to the introduction, with citations.
-- **A3** **must fix** pass@3 is not a "top limit". See R2.
+| Her point | Tag | What to do | Status |
+|---|---|---|---|
+| 1. Abstract has too many numbers | A1, A2 | Problem, method, setting, one or two results, conclusion. Move the "data center" sentence out. | **you write** |
+| 1. Define the research gap | I3 | Say what earlier work leaves open. | **you write** |
+| 2. Seven sections into 3 or 4 | L1 | Join A+F+G (small models), B+E (sampling and self-correction), C (cascades), D (verification). I can do this by moving paragraphs without rewording them. | waiting for your OK |
+| 3. Compact Figs. 1 and 2 | M1 | New versions are in the draft. | **you edit in Canva** |
+| 3. Pseudocode | M6 | Algorithm 1 is ready in `../main.tex`. | waiting for your OK |
+| 3. How confidence is obtained | M3 | Facts below. | **you write** |
+| 4. Fig. 1: device or external | M1 | Two coloured zones. | done in the template |
+| 4. Fig. 2: simplify | M6 | Simplified, with the pseudocode nearby. | done in the template |
+| 4. Fig. 3: correct and incorrect counts | M7 | Counts are in. The caption should say what the ticks and crosses mean. | **caption: you write** |
+| 4. Fig. 4: remove or simplify | M8 | Removed. | done |
+| 4. Fig. 5: grouped bar chart | R4 | Chart is in. The caption should define recall and false-rejection rate, and say that the 2B bars come from 30 questions. | **caption: you write** |
+| 4. Table VII: accuracy against cost | R8 | Plot is in. Facts for the caption below. | **caption: you write** |
+| 4. Table IX: latency, hardware, sample size | R10, R12 | Chart is in. Facts below. See R11 first. | **caption: you write** |
+| 6. Cite sources for claims | I1 | The "data center" claim needs 3 to 4 citations. | **you write** |
+| 6. Cite sources for claims | | Added: Qwen2.5 (scope), GSM8K, Gemma 4, QLoRA, LoRA, llama.cpp (method), self-consistency, McNemar, Qwen3.5, GLM-4.7 (results). | done |
 
-## Introduction
+### Facts to use
 
-- **I1** *(supervisor)* The opening claim needs 3 to 4 citations.
-- **I2** "Every single query costs the same costs" is unclear. The point is that three costs repeat
-  with every query: the fee, private data leaving the device, and the need for a connection.
-- **I3** *(supervisor)* The research gap is missing. It belongs here.
-- **I4** **must fix** "The qualifier rarely matters" says the opposite of what you mean. The word
-  "rarely" is what matters.
-- **I5** The contributions are easier to read as a numbered list. "Counting the votes escalates only
-  split decisions" needs rewording: vote first, then escalate only the split votes.
-- **I6** **must fix** "Across all of the tested domains": you tested one dataset. Say "on every measure".
-  The exact checker uses the answer key, so it is a reference and not a fourth verifier.
-- **I7** "fine-answer" should be "final-answer".
+**M3, confidence**
+- It uses the first (greedy) answer, which is already written.
+- The question and that answer go through the solver once more. No new text is generated.
+- Confidence is the **mean log-probability of the tokens from the `####` marker to the end**.
+- Near 0 means certain. More negative means less certain.
+- The probabilities are the raw ones, without the repetition penalty.
 
-## Related work
+**R8, cost plot.** Hollow markers are the cascade instead of the vote, filled markers are the cascade
+on top of it. (a) GLM, disagreement gate; (b) GLM, combined gate; (c) GLM, 37.3% budget; (d) Qwen,
+combined gate.
 
-- **L1** *(supervisor)* Seven sections into three or four. Suggested merge: A+F+G (small models),
-  B+E (sampling and self-correction), C (cascades), D (verification).
-- **L2** "chain-of-though" and "tune out models" are typos (chain-of-thought, fine-tune).
-- **L3** **must fix** "We do not observe that trend here" follows Snell et al., but it answers a
-  different paper: Loo (`loo2025selfconsistency`), who reports that voting helps recent models less.
-  Loo was [22] in your list and was never cited.
-- **L4** **must fix** FrugalGPT reports savings of up to **98%**, not 90%.
-- **L5** **must fix** The closest work is Yue et al., ICLR 2024 (`yue2024mot`). They also sample a weak
-  model several times, accept the majority answer when agreement is high, and otherwise call a
-  stronger model. Please read this paper. What stays yours: your larger model only checks and hints,
-  you compare against the free vote on paired questions, you add the confidence tie-break, and you
-  compare verifiers.
-- **L6** **must fix** "Not all votes count" does not weight votes by verifier confidence. It turns
-  solutions into programs and removes the ones that fail before voting.
-- **L7** "form their own reasoning" should be "correct their own reasoning", and "55/88%" is a typo.
-  "Four levels" counts the answer key, so say three verifiers.
-- **L8** **must fix** I could not find the 90 to 95% claim in this source. Remove it unless you have the
-  page. The paper covers 68 small models.
-- **L9** **must fix** "1,600 times the size of our models" should be "of our training data". The metric is
-  verify48@1, and "1.3B base model" should be "1.3B generator".
-- **L10** **must fix** The 2.39 GB is wrong. It assumes every parameter is stored in 4 bits, but the loader
-  leaves the embedding tables at 16 bits (about 2.75B of 5.12B parameters). My estimate is about
-  6.2 GB. Remove the table and everything from here to "deployment footprint".
+**R10 and R12, latency.** RTX 4080 SUPER, 16 GB. The solver and Qwen were timed on 40 questions, GLM on
+729 requests. The chart is calculated from these means and was not measured end to end.
 
-## Method
+---
 
-- **M1** *(supervisor)* New compact Fig. 1, from the Canva template. Pick one word, "supervisor" or
-  "verifier", and use it everywhere.
-- **M2** "LoRA parts", "seven parts" and "seven links" should be "LoRA adapters" and "projection layers".
-- **M3** *(supervisor)* Explain how confidence is obtained. Facts to include:
-  - it uses the first (greedy) answer, which is already written;
-  - the question and that answer go through the solver once more, with no new text generated;
-  - confidence is the **mean log-probability of the tokens from the `####` marker to the end**;
-  - near 0 means certain, and more negative means less certain;
-  - the probabilities are the raw ones, without the repetition penalty.
-- **M4** **must fix** Two sentences came out reversed. Confidence can never reorder *disagreement*, and
-  there is no *weight* to tune. Also say that the signals were compared on the test set.
-- **M5** "A dispersible response" should be "an unreadable response".
-- **M6** *(supervisor)* Add pseudocode here. Algorithm 1 in `../main.tex` is correct and can be copied.
-- **M7** *(supervisor)* Say in the caption what the tick and cross counts mean: how many questions have a
-  correct or incorrect answer at that point.
-- **M8** *(supervisor)* Old Fig. 4 is left out, since it repeated this paragraph. Say if you want it back.
-- **M9** **must fix** The vote *changes* 81 answers. It does not correct 81. It fixes 54, breaks 12, and swaps
-  15 wrong answers for other wrong ones. The net gain is 42.
+# Part 2: errors to show your supervisor (blue)
 
-## Setup
+She did not ask for these, but a reviewer could find them. None has been changed.
 
-- **E1** "that uas byte-identical" should say that a repeated run on 20 questions was identical.
-- **E2** **must fix** This is reversed. The repeat was on 150 **training** questions, the *prompt* was
-  calibrated and not the model, and the old prompt scored **−3.2**.
-- **E3** The "19 configurations" and "two diagrams" describe your repository. Remove them.
+### Changes a result
 
-## Results
+| Tag | The paper says | The data says |
+|---|---|---|
+| A3, R2, X1, C1 | 72.93% is a hard limit that no supervisor can pass, and we reach 93.9% of it | 77 correct answers in the best run are on questions where none of the three samples was right, so it is not a limit |
+| L10 | Our model needs 2.39 GB and is the smallest | About 6.2 GB by my estimate. The embedding tables are not stored in 4 bits |
+| R11, C2 | 49.47 s mean, 59.05 s escalated, 3.3 times, 91.7 / 7.7 / 0.6% | 52.6 s, 69.3 s, 3.5 times, 86.3 / 12.6 / 1.0%. The second retries were left out. **The new latency chart already uses the corrected numbers, so it disagrees with Table IX until this is settled** |
+| R1 | Blind retry fixed 141 and broke 229 | 138 and 217 for the run that scored 49.89% |
+| M9 | The vote corrects 81 answers | It changes 81: 54 fixed, 12 broken, 15 still wrong. Net 42 |
+| R9 | 190 against 24 is the best balance of any option | It is the largest net gain. The unstacked Qwen run (136 against 12) has the better ratio |
 
-- **R1** **must fix** 141 and 229 come from a different sample than the 49.89% beside them. The matching
-  counts are **138 fixed and 217 broken** (737 + 138 − 217 = 658).
-- **R2** **must fix** 72.93% is not a hard upper bound. In your best run, 77 correct answers are on questions
-  where none of the three samples was right, because the hint led to a new answer. Call it a reference
-  point and drop "93.9% of the ceiling". This helps you: hints do more than pick among samples.
-- **R3** The combined gate also needs one forward pass, so "no extra cost" should be "one forward pass".
-- **R4** *(supervisor)* The boxes are now a bar chart. The caption should define recall and false-rejection
-  rate, and say that the 2B bars come from only 30 questions.
-- **R5** It is 51 *fewer* correct answers broken. File sizes mix units: use 6.0 GB and 17.5 GB, which
-  matches the 17.5 GB in the method section.
-- **R6** "30B is too large" goes further than the data. The two verifiers come from different model
-  families, so size is not the only difference.
-- **R7** The explanation is in the Limitations section, not V-G.
-- **R8** *(supervisor)* New accuracy-versus-cost plot. Caption to write. Hollow markers are the cascade
-  instead of the vote, filled markers are the cascade on top of it. (a) GLM, disagreement gate;
-  (b) GLM, combined gate; (c) GLM, 37.3% budget; (d) Qwen, combined gate.
-- **R9** **must fix** Not the best *balance*: the unstacked Qwen run fixes 136 and breaks 12, a better ratio.
-  190 against 24 is the largest *net gain* (+166).
-- **R10** *(supervisor)* State the hardware and sample size: RTX 4080 SUPER, 16 GB. The solver and Qwen were
-  timed on 40 questions, GLM on 729 requests.
-- **R11** **must fix** The second retries were left out. The run made 728 judgments and 579 retries. Corrected:
-  escalated path **69.3 s**, mean **52.6 s**, **3.5 times** one answer, with shares of **86.3%** sampling,
-  **12.6%** retries and **1.0%** verifier.
-- **R12** *(supervisor)* New latency breakdown. Caption to write. Say that the times are calculated from the
-  component means and were not measured end to end.
+### Says the opposite of what was meant
 
-## Discussion
+| Tag | Problem |
+|---|---|
+| I4 | "The qualifier rarely matters". The word "rarely" is exactly what matters |
+| M4 | Confidence can never reorder *disagreement*, and there is no *weight* to tune |
+| E2 | The repeat was on **training** questions, not test. The prompt was calibrated, not the model. The old prompt scored **-3.2** |
 
-- **D1** "most transparent" should probably be "most transferable".
-- **D2** If the verifier fits on the device next to the solver, a reader will ask why it is external.
-  Remove this or answer it.
+### Wrong about other papers
 
-## Limitations
+| Tag | Problem |
+|---|---|
+| L5 | The closest work is missing: Yue et al., ICLR 2024 (`yue2024mot`). They also sample a weak model several times, keep the majority answer when it agrees, and otherwise call a stronger model |
+| L4 | FrugalGPT reports up to 98%, not 90% |
+| L3 | "We do not observe that trend" answers Loo, not Snell. Loo was [22] and was never cited |
+| L6 | "Not all votes count" turns solutions into programs and filters them. It does not weight votes by confidence |
+| L8 | I could not find the "90 to 95%" claim in the source |
+| L9 | "1,600 times the size of our models" should be "of our training data" |
 
-- **X1** **must fix** Same problem as R2.
-- **X2** "17% few" should be "17% fewer". The next sentence needs a subject: the retry prompt includes the
-  rejected solution, which may lead the model to repeat its error.
-- **X3** The cache sentence is about the verifier giving different verdicts between runs. Say that first.
-- **X4** The limit was 200 *tokens*, not words.
+### Small slips in numbers or words
 
-## Conclusion
+| Tag | Problem |
+|---|---|
+| I6 | "All of the tested domains", but only one dataset was tested |
+| L7 | "55/88%" should be 55.88%, and "form their own reasoning" should be "correct" |
+| R3 | "No extra cost" should be "1 forward pass" |
+| R5 | 51 *fewer* correct answers broken. The file sizes mix units: 6.0 GB and 17.5 GB |
+| X4 | The limit was 200 *tokens*, not words |
 
-- **C1** Drop "93.9% of the pass@3 limit" (R2).
-- **C2** Change 91.7% to 86.3% (R11), and split the sentence: faster serving is one step, other solvers are
-  another. There is no "Limitation 2", because the list is not numbered.
-
-## Also needed
-
-- **An acknowledgment of AI use.** Write it at the end, when we know what was used.
-- **Your name.** The PDF has "Samin Yeasir Khan" and GitHub has "Samin Yeaser Khan". Which is right?
-- **References.** `references.bib` is corrected. Several old entries had wrong authors or arXiv numbers.
+### Already corrected
+`references.bib`: several old entries had wrong authors or arXiv numbers, including [5], [10], [13] and
+[20].
 
 ---
 
 # Suggested segments, part 1: abstract and introduction
 
-These are starting points. Change anything.
+These are starting points for your own paragraphs.
 
 ### For A1, A2, A3: abstract
 
@@ -157,15 +114,15 @@ math problems. Sending every question to a larger model fixes many of these mist
 costs money and moves private data off the device. We ask whether a small model can do most of the
 work locally and ask for outside help only rarely. We fine-tune a 4-bit Gemma-4-E2B model on GSM8K
 and let it answer each question three times. A majority vote settles most questions. For the rest,
-an on-device gate chooses which ones to send to a larger verifier. The verifier never gives the
+an on-device gate chooses which ones to send to a larger supervisor model. The supervisor never gives the
 answer. It marks the reasoning and returns a short hint, and the small model tries again. On the
 full test set, the cascade raises the accuracy of the fine-tuned model from 55.88\% to 68.46\%, and
 70\% of the questions never leave the device. We also find that this cascade should be added on top of majority voting and not replace
-it, and that a 9B verifier works better than a 30B one.
+it, and that a 9B supervisor works better than a 30B one.
 \end{abstract}
 ```
 
-### For I1, I2: opening paragraph
+### For I1: opening paragraph
 
 ```latex
 Language models that do well on math reasoning are usually very large. Chain-of-thought prompting
@@ -198,18 +155,4 @@ Before using the third point, check in Zhang et al. that they do not report this
 ```latex
 The word ``rarely'' is important here. A cascade that forwards every question is not really a
 cascade.
-```
-
-### For I5, I6: contributions
-
-```latex
-\begin{enumerate}
-\item We build a cascade in which the larger model only verifies and gives hints. We show that it
-should be added on top of majority voting. With our first verifier, it gives no clear improvement
-when it replaces the vote, but every setup improves when the vote is taken first.
-\item We compare three verifiers (2B, 9B and 30B). The 9B verifier is better than the 30B one on
-recall, false-rejection rate and precision.
-\item We combine sample disagreement with model confidence in one gate that has no weight to tune.
-It reaches an AUC of 0.869, compared with 0.840 for disagreement alone.
-\end{enumerate}
 ```

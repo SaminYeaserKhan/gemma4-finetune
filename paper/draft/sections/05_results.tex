@@ -44,10 +44,10 @@ pass@3 ceiling & 962 & 72.93\% & 0 \\
 \end{table}
 
 Three findings stand out. First, blind retries clearly hurt performance, reducing accuracy by 6 points.
-In a single run, they corrected 141 of 582 wrong answers but broke 229 of 737 correct ones.\fix{R1}
-Resampling is uneven and risky. Secondly, self-consistency provides a strong baseline at 59.06\% without
-requiring an additional model. Thirdly, 72.93\% is a hard upper bound; no verifier can fix the questions
-for which the solver never generates a correct answer.\fix{R2} All subsequent scores should be
+In a single run, they corrected 141 of 582 wrong answers but broke 229 of 737 correct ones.\err{R1}
+Resampling is uneven and risky. Secondly, self-consistency~\cite{wang2023selfconsistency} provides a strong baseline at 59.06\% without
+requiring an additional model. Thirdly, 72.93\% is a hard upper bound; no supervisor can fix the questions
+for which the solver never generates a correct answer.\err{R2} All subsequent scores should be
 interpreted within the 55.88\%--72.93\% range.
 
 \subsection{Gate quality}
@@ -57,7 +57,8 @@ interpreted within the 55.88\%--72.93\% range.
 \label{tab:auc}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrl@{}}
 \toprule
 Signal & AUC & Cost \\
@@ -65,9 +66,9 @@ Signal & AUC & Cost \\
 Length & 0.676 & free \\
 Confidence, final-answer logprob & 0.715 & 1 forward pass \\
 Disagreement ($k = 3$ samples) & 0.840 & 2 extra generations \\
-Combined: disagreement, ties broken by confidence & 0.869 & no extra cost\fix{R3} \\
+Combined: disagreement, ties broken by confidence & 0.869 & no extra cost\err{R3} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Sample disagreement is a substantially stronger error signal than any single pass confidence measure. At
@@ -93,7 +94,7 @@ Combined & 325 & 82.1\% \\
 The practical implication is clear: wherever self-consistency is already in use, the best available gate
 signal comes at no additional cost.
 
-\subsection{Verifier strength is a measured variable}
+\subsection{Supervisor strength is a measured variable}
 
 \begin{figure}[t]
 \centering
@@ -103,18 +104,18 @@ signal comes at no additional cost.
 \end{figure}
 
 \begin{table}[t]
-\caption{The verifier ladder.}
+\caption{The supervisor ladder.}
 \label{tab:ladder}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Verifier & Size & Recall & False-reject & Precision & s / judgment \\
+Supervisor & Size & Recall & False-reject & Precision & s / judgment \\
 \midrule
 Self-verification & 2B & 0.22 & 0.42 & 0.44 & 13.0 \\
-Qwen3.5-9B & 9B & 0.888 & 0.186 & 0.791 & 1.00 \\
-GLM-4.7-Flash & 30B-A3B & 0.835 & 0.255 & 0.721 & 2.07 \\
+Qwen3.5-9B~\cite{qwen35} & 9B & 0.888 & 0.186 & 0.791 & 1.00 \\
+GLM-4.7-Flash~\cite{glm47} & 30B-A3B & 0.835 & 0.255 & 0.721 & 2.07 \\
 Exact oracle & --- & 1.000 & 0.000 & 1.000 & --- \\
 \bottomrule
 \end{tabular}
@@ -124,13 +125,13 @@ Self-verification fails completely. The 2B solver checking its own work caught 2
 rejected 42\% of correct answers and failed to produce readable output on 19 of 30 tests. It was also 6
 times slower per check than the 30B model, suggesting that the serving setup and active parameter count
 matter more than total model size. This finding is consistent with the prior research on
-self-bias~\cite{zheng2023judge}. The 9B verifier beats the 30B model on recall (+31 errors caught),
+self-bias~\cite{zheng2023judge}. The 9B supervisor beats the 30B model on recall (+31 errors caught),
 wrong-rejection rate (51 correct answers broken) and precision, at half the delay time and a third of the
-file size (5.6 GB against 16.3 GB).\fix{R5} Given the resampling risk noted in Section~\ref{sec:free},
-the wrong-rejection column is key: a larger verifier more eager to reject good steps is not more careful,
-it is more costly. There seems to be a best verifier size for this task, and 30B is too large.\fix{R6}
+file size (5.6 GB against 16.3 GB).\err{R5} Given the resampling risk noted in Section~\ref{sec:free},
+the wrong-rejection column is key: a larger supervisor more eager to reject good steps is not more careful,
+it is more costly. There seems to be a best supervisor size for this task, and 30B is too large.
 Caveat: the 2B row is a 30-question preflight, not a full pass. Section V-G explains why we now treat
-small trials as budget decisions only.\fix{R7}
+small trials as budget decisions only.
 
 \subsection{The full system}
 \label{sec:full}
@@ -167,7 +168,7 @@ pass@3 ceiling & 962 & 72.93\% & --- & --- \\
 
 The best configuration reaches 68.46\% -- 93.9\% of the pass@3 ceiling with 70\% of questions resolved
 entirely on-device and a mean of 345.8 off-device tokens per question across the whole test
-set.\fix{R2}
+set.\err{R2}
 
 The stacking effect. Every stacked setup gains exactly +42 answers over its unstacked pair at the exact
 same cost: 756$\rightarrow$798, 765$\rightarrow$807, 784$\rightarrow$826, 801$\rightarrow$843,
@@ -181,7 +182,7 @@ the exact same questions, thanks to the saved answer controls in Section~\ref{se
 \subsection{Significance}
 \label{sec:sig}
 
-Both systems answer identical questions, so we use exact McNemar on the discordant pairs --- the exact
+Both systems answer identical questions, so we use exact McNemar~\cite{mcnemar1947} on the discordant pairs --- the exact
 binomial rather than the $\chi^2$ approximation, since several discordant counts are small.
 
 \begin{table}[t]
@@ -204,13 +205,13 @@ Cascade + voting, Qwen-9B & $<$0.001 & $<$0.001 \\
 The second column is the key one, and row 1 is the result we view as most key to share. Against free
 self-consistency, no unstacked GLM setup shows a clear difference is $p$ = 0.062, 0.275, 0.751, 0.127 and
 0.247 for the five options. As built the cascade is not worth using over simple voting despite 712
-verifier checks. Two separate fixes bring back clear gains. Stacking makes every setup show clear wins
-(e.g. 23 versus 70 differing pairs, $p < 0.001$). Switching the verifiers improves the performance
+supervisor checks. Two separate fixes bring back clear gains. Stacking makes every setup show clear wins
+(e.g. 23 versus 70 differing pairs, $p < 0.001$). Switching the supervisors improves the performance
 without stacking. The unstacked Qwen configuration reaches 65.28\%, compared with 59.06\% with 148 versus
-66 pairs ($p < 0.001$). The initial lack of improvement was therefore due to the verifier, not the system
+66 pairs ($p < 0.001$). The initial lack of improvement was therefore due to the supervisor, not the system
 design. The best configuration changes 190 answers from incorrect to correct and only 24 from correct to
-incorrect, the best balance of any option tested.\fix{R9} This advantage follows directly from the 9B
-verifier model's false-rejection rate.
+incorrect, the best balance of any option tested.\err{R9} This advantage follows directly from the 9B
+supervisor model's false-rejection rate.
 
 \subsection{Latency, and a correction to the cost argument}
 
@@ -227,8 +228,8 @@ Local solution generation & 15.12 s \\
 Qwen3.5-9B judgment & 1.00 s \\
 GLM-4.7-Flash judgment & 2.07 s \\
 On-device path (composed) & 45.37 s \\
-Escalated path (composed) & 59.05 s\fix{R11} \\
-Mean across all questions & 49.47 s\fix{R11} \\
+Escalated path (composed) & 59.05 s\err{R11} \\
+Mean across all questions & 49.47 s\err{R11} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -242,9 +243,9 @@ Mean across all questions & 49.47 s\fix{R11} \\
 
 The whole system is 3.3 times slower than generating a single answer. The time breakdown changes the main
 point: generating three local samples takes 91.7\% of the time, the retry takes 7.7\% and waiting on the
-verifier takes 0.6\%.\fix{R11} We state the outcome clearly. Rare escalation is useful for data privacy
+supervisor takes 0.6\%.\err{R11} We state the outcome clearly. Rare escalation is useful for data privacy
 and monetary cost, not for speed. The main cost is local sampling. Readers should not think the cascade
 is fast. It is also worth nothing that running the 2B solver with Transformers is 15 times slower than
-the 9B verifier with llama.cpp. The largest speed gain would therefore come from improving the serving
+the 9B supervisor with llama.cpp. The largest speed gain would therefore come from improving the serving
 code rather than changing the model. These measurements were taken on a desktop GPU, not deployment
 target and we should interpret the lower bound.

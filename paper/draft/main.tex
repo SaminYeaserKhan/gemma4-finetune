@@ -1,5 +1,6 @@
 %% Working draft. The text in sections/ is the team's own, taken from the Google Docs PDF.
-%% Red tags such as [M4] point to the matching note in REVISION_GUIDE.md.
+%% Red tags are changes our supervisor asked for. Blue tags are factual errors she did not
+%% mention. Both point to notes in REVISION_GUIDE.md.
 %% Delete a tag once its note is dealt with. To hide all tags, use \showtagsfalse.
 \documentclass[conference]{IEEEtran}
 \usepackage{cite}
@@ -18,13 +19,14 @@
 \showtagstrue
 %\showtagsfalse
 \newcommand{\fix}[1]{\ifshowtags\textcolor{red}{\textsf{\footnotesize\,[#1]}}\fi}
+\newcommand{\err}[1]{\ifshowtags\textcolor{blue}{\textsf{\footnotesize\,[#1]}}\fi}
 
 \begin{document}
 \bstctlcite{IEEEexample:BSTcontrol}
 
 \title{Answer Locally, Verify Rarely -- Reducing LLM Reasoning Errors}
 \author{
-\IEEEauthorblockN{Najmol Hasan, Mohammad Sazzad Abedin, Samin Yeasir Khan, Sayed Bin Fahad, Mehedi Hasan Shawon}
+\IEEEauthorblockN{Najmol Hasan, Mohammad Sazzad Abedin, Samin Yeaser Khan, Sayed Bin Fahad, Mehedi Hasan Shawon}
 \IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
 \textit{United International University}\\
 Dhaka, Bangladesh}

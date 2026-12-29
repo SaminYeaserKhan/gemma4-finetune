@@ -2,17 +2,17 @@
 
 We built and tested an edge-focused guided cascade for grade-school math problems. A 4-bit 2B solver
 fine-tuning with QLoRA achieves 55.88\% on GSM8k. Adding self-consistency voting a disagreement gate that
-incurs no additional cost and a 9B verifier applied to 30\% of questions raises accuracy to 68.46\% or
-93.9\% of the pass@3 limit, while 70\% questions are solved entirely on-devices.\fix{C1} We draw three
+incurs no additional cost and a 9B supervisor applied to 30\% of questions raises accuracy to 68.46\% or
+93.9\% of the pass@3 limit, while 70\% questions are solved entirely on-devices.\err{C1} We draw three
 main conclusions from these result. A guided cascade must be built on top of self-consistency rather than
 replace it: used as a replacement, ours showed no clear difference from free voting; stacked on top, every
-setup gained exactly +42 answers at the same cost. Verifier quality does not scale simply with model size:
-9B verifier outperformed a 30B model across all tests while running twice as fast. The best gate signals
+setup gained exactly +42 answers at the same cost. Supervisor quality does not scale simply with model size:
+9B supervisor outperformed a 30B model across all tests while running twice as fast. The best gate signals
 also add no cost when the voting is in use. Sample disagreement (AUC 0.840) substantially outperforms
 single pass confidence (0.715) and using the confidence to break ties raises AUC to 0.869 without
 introducing any tunable parameters.
 
 Future work should be proceeded in order of expected value. First, the solver should run with the same
-optimized tools as the verifier, since local sampling accounts for 91.7\% of total latency behavior should
-be tested with other solvers.\fix{C2} Finally, the system should be evaluated on the low-power hardware
+optimized tools as the supervisor, since local sampling accounts for 91.7\% of total latency behavior should
+be tested with other solvers.\err{C2} Finally, the system should be evaluated on the low-power hardware
 targeted by this design, with reasoning steps manually check to address Limitation 2.

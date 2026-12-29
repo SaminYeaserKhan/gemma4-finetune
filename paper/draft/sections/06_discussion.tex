@@ -9,20 +9,20 @@ sets of questions: voting resolves those with a majority answers, while verifica
 without one. Since the gate already draws three samples, majority voting is added at no costs discarding
 that information simply wastes it. Stacking yields 42 additional correct answers at exactly the same
 cost. We see this as the paper's most transparent finding because it addresses the mistakes a reader is
-most likely to repeat when implementing a cascade around a small model.\fix{D1}
+most likely to repeat when implementing a cascade around a small model.
 
-\subsection{Bigger verifiers are not better verifiers}
+\subsection{Bigger supervisors are not better supervisors}
 
 The 9B model beats the 30B model across every measured test. We attribute this to the resampling risks
 shown in Section~\ref{sec:free}: because resampling breaks correct answers more often than it fixes wrong
 ones, every bad rejection is a bad gamble. A larger model more ready to reject good logic turns that trend
-into lost points. Verifier choice should aim to lower the wrong-rejection rate rather than seek raw size,
-and the 5.6 GB verifier also fits easily on the device next to the solver.\fix{D2}
+into lost points. Supervisor choice should aim to lower the wrong-rejection rate rather than seek raw size,
+and the 5.6 GB supervisor also fits easily on the device next to the solver.
 
-\subsection{The first failure was the verifier's}
+\subsection{The first failure was the supervisor's}
 
 The lack of gain against self-consistency noted in Section~\ref{sec:sig} disappeared when changing the
-verifier: the unstacked Qwen setup beats simple voting at $p < 0.001$. The cascade design was sound all
-along; it was tested with a verifier whose wrong rejection rate wiped out the gains. This shows why one
-should not jump to conclusions from testing a single verifier a bad result for a cascade might just be a
-bad result for one checker.
+supervisor: the unstacked Qwen setup beats simple voting at $p < 0.001$. The cascade design was sound all
+along; it was tested with a supervisor whose wrong rejection rate wiped out the gains. This shows why one
+should not jump to conclusions from testing a single supervisor a bad result for a cascade might just be a
+bad result for one supervisor.

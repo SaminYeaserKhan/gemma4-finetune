@@ -94,8 +94,8 @@ def architecture():
     p.box("Gate", 2.75, 1.5, 1.75, 1.0, [B("Gate"), N("disagreement,"), N("then confidence")], size=14)
     p.box("Answer", 5.35, 0.5, 1.45, 0.6, [B("Answer", WHITE)], fill=BLUE)
     p.box("Solver retry", 5.35, 1.65, 1.45, 0.75, [B("Solver"), N("up to 2 retries")], size=14)
-    p.box("Verifier", 1.55, 3.7, 5.3, 0.85,
-          [[B("Verifier"), N(" (Qwen3.5-9B): checks the working")], N("Never sees the correct answer")],
+    p.box("Supervisor", 1.55, 3.7, 5.3, 0.85,
+          [[B("Supervisor"), N(" (Qwen3.5-9B): checks the work")], N("Never sees the correct answer")],
           line=ORANGE)
     p.line("Solver to vote", (1.85, 1.45), (2.3, 1.45), (2.3, 0.8), (2.75, 0.8))
     p.line("Solver to gate", (2.3, 1.45), (2.3, 2.0), (2.75, 2.0))
@@ -103,9 +103,9 @@ def architecture():
     p.line("Vote to answer", (4.5, 0.8), (5.35, 0.8))
     p.text("settled", 4.5, 0.47, 0.85, 0.3, [N("settled")])
     p.line("Retry to answer", (6.07, 1.65), (6.07, 1.1))
-    p.line("Gate to verifier", (3.62, 2.5), (3.62, 3.7), color=ORANGE, width=2.5)
+    p.line("Gate to supervisor", (3.62, 2.5), (3.62, 3.7), color=ORANGE, width=2.5)
     p.text("Escalated", 1.45, 2.66, 2.1, 0.56, [N("question + solution"), N("(30% of questions)")])
-    p.line("Verifier to retry", (6.07, 3.7), (6.07, 2.4), color=ORANGE, width=2.5)
+    p.line("Supervisor to retry", (6.07, 3.7), (6.07, 2.4), color=ORANGE, width=2.5)
     p.text("Hint", 4.55, 2.78, 1.45, 0.32, [N("verdict + hint")])
     p.save("fig1_architecture.pptx")
 
@@ -136,7 +136,7 @@ def flow():
     top, low = 0.08, 1.95
     p.box("Start", xs[0], top, w, h, [[B("1,319"), N(" questions")], N("3 samples each")], fill=BLUE_FILL)
     p.box("All differ", xs[1], top, w, h, [[B("492"), N(" all differ")], counts(99, 393)], fill=BLUE_FILL)
-    p.box("Verifier", xs[2], top, w, h, [[B("396"), N(" to verifier")], counts(71, 325)],
+    p.box("Supervisor", xs[2], top, w, h, [[B("396"), N(" to supervisor")], counts(71, 325)],
           line=ORANGE, fill=ORANGE_FILL, dashed=True)
     p.box("First retry", xs[3], top, w, h, [[B("332"), N(" retry with hint")], counts(124, 208)], fill=BLUE_FILL)
     p.box("Second check", xs[4], top, w, h, [[B("332"), N(" re-checked")], counts(124, 208)],

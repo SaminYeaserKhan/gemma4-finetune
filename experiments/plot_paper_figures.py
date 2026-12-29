@@ -12,7 +12,7 @@ cannot drift from the data. The branch counts printed at the end are the ones
 in the data-flow figure (paper/figures/fig_flow.tex), which is drawn by hand.
 
 In the diagrams and the latency chart, blue is work done on the device and orange
-is the external verifier. The other two charts compare things that are neither,
+is the external supervisor. The other two charts compare things that are neither,
 so the cost chart uses its own pair of hues.
 """
 
@@ -212,7 +212,7 @@ def latency_figure(judgments: int, retries: int) -> None:
     ax.tick_params(axis="y", length=0)
     ax.legend(handles=[Patch(color=BLUE, label="Local sampling"),
                        Patch(color=PALE_BLUE, label="Local retries"),
-                       Patch(color=ORANGE, label="External verifier")],
+                       Patch(color=ORANGE, label="External supervisor")],
               ncol=3, frameon=False, loc="lower center", bbox_to_anchor=(0.38, 1.0),
               fontsize=7.5, handlelength=0.9, handletextpad=0.4, columnspacing=1.2)
     save(fig, "fig_latency")
